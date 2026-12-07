@@ -6,6 +6,7 @@ Validate and record the final score of a match, marking it PLAYED.
 from datetime import date
 from typing import List, Optional, Tuple
 
+from league.constants import MAX_SCORE, MatchStatus
 from league.models import Match, Result
 
 
@@ -46,6 +47,31 @@ def record_result(
     Returns:
         (new Result, []) when recorded; (None, errors) when rejected. For an
         accepted override the caller, which passed override=True, logs it
-        (AC8).
+        (AC8). Stops at the first rejection and leaves the match unchanged.
     """
-    raise NotImplementedError
+    if match is None:  # AC1
+        return None, ["The match does not exist."]
+    if home_goals < 0 or away_goals < 0:  # AC2
+        return None, ["A score cannot be negative."]
+    if home_goals > MAX_SCORE or away_goals > MAX_SCORE:  # AC3
+        return None, [f"A score cannot be over {MAX_SCORE}."]
+    if match.match_date is not None and match.match_date > today:  # AC4
+        return None, ["The match is dated in the future."]
+    if match.status == MatchStatus.POSTPONED:  # AC5
+        return None, ["The match is postponed."]
+    if match.status == MatchStatus.CANCELLED:  # AC5
+        return None, ["The match is cancelled."]
+    if match.status == MatchStatus.ABANDONED:  # AC6
+        return None, ["The match was abandoned and is awaiting a decision."]
+    if match.result is not None:
+        if not override:  # AC7
+            return None, ["The match already has a result."]
+        if reason is None or not reason.strip():  # AC8
+            return None, ["An override needs a reason."]
+
+    # A new Result is created so the caller still holds the old one, which
+    # Ismail-2 needs in order to reverse it (AC10).
+    result = Result(match.match_id, home_goals, away_goals)
+    match.result = result
+    match.status = MatchStatus.PLAYED  # AC9
+    return result, []
