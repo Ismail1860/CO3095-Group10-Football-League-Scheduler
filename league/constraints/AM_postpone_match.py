@@ -8,7 +8,7 @@ from datetime import date
 from typing import Dict, List, Optional, Tuple
 
 from league.models import Match
-
+from league.constants import ADMIN, POSTPONE_NOTICE_DAYS, POSTPONE_REVIEW_COUNT, MatchStatus, PostponementReason
 
 def postpone_match(
     match: Optional[Match],
@@ -51,4 +51,43 @@ def postpone_match(
         (errors, flagged for review). Errors empty means the match is now
         POSTPONED.
     """
-    raise NotImplementedError
+    if match is None: #this is for AC1
+        return ["the match does not exist."], False
+
+    if match.status == MatchStatus.PLAYED: #AC2
+        return ["the match has been played."], False
+
+    if match.status == MatchStatus.POSTPONED:  #AC3
+        return ["the match has been postponed."], False
+
+    if match.status == MatchStatus.IN_PROGRESS:  #AC4
+        return ["the match is in progress."], False
+
+    if reason not in PostponementReason.ALL: #AC5
+        return ["reason rejected as it must be one of the following: weather, pitch, cup, international, safety, other."], False
+
+    if reason == PostponementReason.OTHER: #AC6 + my error catching of empty spacing
+        if note is None or note.strip() == "":
+            return ["A reason for 'other' needs a typed explanation"], False
+
+    if reason in (PostponementReason.CUP, PostponementReason.INTERNATIONAL): #AC7
+        if match.match_date is not None:
+            if (match.match_date - today).days < POSTPONE_NOTICE_DAYS:
+               return ["Postponing CUP and INTERNATIONAL matches need at least 7 days notice."], False
+
+    if requested_by != ADMIN: #AC8
+        return ["Only the league administrator is allowed to postpone a match."], False
+
+    flagged = False
+    for team_id in (match.home_team_id, match.away_team_id):  #AC9
+        count = postponed_counts.get(team_id)
+        if count is None:
+            count = 0
+        if count >= POSTPONE_REVIEW_COUNT:
+            flagged = True
+
+    match.status = MatchStatus.POSTPONED  #AC10
+    match.postponement_reason = reason
+    match.postponement_note = note
+    match.postponed_on = today
+    return [], flagged
