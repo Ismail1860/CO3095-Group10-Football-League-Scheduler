@@ -6,6 +6,12 @@ overrides.
 
 from typing import List, Optional
 
+from league.constants import (
+    DeductionStatus,
+    MatchStatus,
+    ResultType,
+    TeamStatus,
+)
 from league.models import Team, Match, Result, PointsDeduction, TableRow
 
 
@@ -50,7 +56,61 @@ def update_team_records(
     Returns:
         [] when both rows are updated; otherwise the errors.
     """
-    raise NotImplementedError
+    errors = []
+    if home_row is None:  # AC1
+        errors.append("The home team is not in the league.")
+    if away_row is None:  # AC1
+        errors.append("The away team is not in the league.")
+    if errors:
+        return errors
+    if home_row.expunged or away_row.expunged:  # AC7
+        return []
+
+    # Each step is a result and whether to add it (1) or take it away (-1).
+    steps = [(result, 1)]
+    if previous_result is not None:  # AC8
+        steps.insert(0, (previous_result, -1))
+
+    for score, sign in steps:
+        # AC10: each outcome also updates its home or away split counter.
+        if score.result_type == ResultType.BOTH_FORFEIT:  # AC6: no points
+            home_row.lost += sign
+            home_row.home_lost += sign
+            away_row.lost += sign
+            away_row.away_lost += sign
+        elif score.home_goals > score.away_goals:  # AC2, AC5
+            home_row.won += sign
+            home_row.home_won += sign
+            home_row.points += sign * win_pts
+            away_row.lost += sign
+            away_row.away_lost += sign
+            away_row.points += sign * loss_pts
+        elif score.home_goals < score.away_goals:  # AC3, AC5
+            home_row.lost += sign
+            home_row.home_lost += sign
+            home_row.points += sign * loss_pts
+            away_row.won += sign
+            away_row.away_won += sign
+            away_row.points += sign * win_pts
+        else:  # AC4
+            home_row.drawn += sign
+            home_row.home_drawn += sign
+            home_row.points += sign * draw_pts
+            away_row.drawn += sign
+            away_row.away_drawn += sign
+            away_row.points += sign * draw_pts
+
+        # AC9. A forfeit already holds the awarded score in its goals (AC5).
+        margin = score.home_goals - score.away_goals
+        home_row.played += sign
+        home_row.goals_for += sign * score.home_goals
+        home_row.goals_against += sign * score.away_goals
+        home_row.goal_difference += sign * margin
+        away_row.played += sign
+        away_row.goals_for += sign * score.away_goals
+        away_row.goals_against += sign * score.home_goals
+        away_row.goal_difference -= sign * margin
+    return []
 
 
 def rebuild_table(
@@ -79,4 +139,22 @@ def rebuild_table(
         A fresh table built from every PLAYED match, with active deductions
         applied.
     """
-    raise NotImplementedError
+    rows = {}
+    for team in teams:
+        rows[team.team_id] = TableRow(
+            team.team_id, team.name,
+            withdrawn=team.status == TeamStatus.WITHDRAWN,
+            expunged=team.expunged)
+    for match in matches:
+        if match.status == MatchStatus.PLAYED:
+            # A match with a team that is not in the league is rejected by
+            # update_team_records, so it does not count.
+            update_team_records(
+                rows.get(match.home_team_id), rows.get(match.away_team_id),
+                match.result, win_pts, draw_pts, loss_pts)
+    for deduction in deductions:
+        row = rows.get(deduction.team_id)
+        if row is not None and deduction.status == DeductionStatus.ACTIVE:
+            row.points -= deduction.points
+            row.points_deducted += deduction.points
+    return list(rows.values())
