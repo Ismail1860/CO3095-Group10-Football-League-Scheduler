@@ -1,0 +1,50 @@
+Ismail-1 IM_record_result.py: coverage per technique (line and branch)
+Tools: pytest 8.3.5, coverage.py 7.6.12, Python 3.9
+Command for each technique folder:
+  python -m coverage run --branch -m pytest im248/test/<box>/<technique>/test_IM_record_result.py
+  python -m coverage report -m --include=league/results/IM_record_result.py
+
+== blackbox/equivalence_partitioning: 13 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      0     20      0   100%
+
+== blackbox/boundary_value_analysis: 18 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      5     20      5    79%   53, 61, 63, 65, 68
+
+== blackbox/category_partition: 17 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      0     20      0   100%
+
+== blackbox/random_testing: 3 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      1     20      1    96%   53
+
+== whitebox/statement_coverage: 10 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      0     20      1    98%   69->74
+
+== whitebox/branch_coverage: 15 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      0     20      0   100%
+
+== whitebox/path_coverage: 11 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      0     20      0   100%
+
+== whitebox/symbolic_execution: 11 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      0     20      0   100%
+
+== whitebox/concolic_testing: 11 passed
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+league/results/IM_record_result.py      28      0     20      0   100%
