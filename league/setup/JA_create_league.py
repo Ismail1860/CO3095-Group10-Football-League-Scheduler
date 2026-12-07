@@ -1,8 +1,3 @@
-"""Jose-1: Create a league (owner: Jose Africa).
-
-Validate the settings for a new league and build the League if every rule
-passes, reporting all failures at once.
-"""
 
 from datetime import date
 from typing import List, Optional, Tuple
@@ -13,49 +8,56 @@ from league.models import League
 def create_league(
     name: str,
     team_count: int,
-    start_date: Optional[date],
-    end_date: Optional[date],
+    start_date: date,
+    end_date: date,
     fmt: str,
     win_pts: int,
     draw_pts: int,
     loss_pts: int,
     existing_names: List[str],
 ) -> Tuple[Optional[League], List[str]]:
-    """Jose-1: Create a league.
 
-    User story:
-        As a league admin, I want to set up a new league with its season dates,
-        format and points system, so that everything is configured before teams
-        start registering.
+    errors = []
+    team_count_min = 4
+    team_count_max = 24
 
-    Acceptance criteria:
-        1) Reject empty or whitespace-only league name.
-        2) Reject a name already used by another league.
-        3) Reject team count below 4.
-        4) Reject team count above 24.
-        5) Reject season end date on or before start date.
-        6) Reject a season shorter than the minimum weeks needed for the
-           format.
-        7) Format must be 'single' or 'double' round-robin, else reject.
-        8) Points for a win must be greater than points for a draw, else
-           reject.
-        9) Points for a loss must be 0 or less than points for a draw, else
-           reject.
-        10) Return a list of all validation errors rather than stopping at the
-            first.
+    if name.strip() == "":
+        errors.append("name must not be empty")
+    elif name.strip() in existing_names:
+        errors.append("name in use by another league")
 
-    Args:
-        name: proposed league name.
-        team_count: number of teams the league will hold.
-        start_date: season start date.
-        end_date: season end date.
-        fmt: LeagueFormat.SINGLE or LeagueFormat.DOUBLE.
-        win_pts: points for a win.
-        draw_pts: points for a draw.
-        loss_pts: points for a loss.
-        existing_names: names of leagues already saved in data/.
+    if team_count < team_count_min:
+        errors.append("there are less teams than the minimum")
+    if team_count > team_count_max:
+        errors.append("there are more teams than the maximum")
 
-    Returns:
-        (League, []) when valid; (None, every error message) when not (AC10).
-    """
-    raise NotImplementedError
+    if fmt != "single" and fmt != "double":
+        errors.append("fmt must be single or double")
+
+    if end_date <= start_date:
+        errors.append("start date must be before end date")
+    elif fmt == "single" or fmt == "double":
+        if team_count % 2 == 0:
+            min_weeks = team_count - 1
+        else:
+            min_weeks = team_count
+        if fmt == "double":
+            min_weeks = min_weeks * 2
+        season = (end_date - start_date).days // 7
+        if season < min_weeks:
+            errors.append("season is too short: needs at least " + str(min_weeks) + " weeks")
+
+    if win_pts <= draw_pts:
+        errors.append("a win must be worth more than a draw")
+
+
+    if loss_pts != 0:
+        if loss_pts >= draw_pts:
+            errors.append("a loss must be 0 or worth less than a draw")
+
+
+    if len(errors) > 0:
+        return (None, errors)
+    league = League(name.strip(), team_count, start_date, end_date,
+                    fmt, win_pts, draw_pts, loss_pts)
+    return (league, [])
