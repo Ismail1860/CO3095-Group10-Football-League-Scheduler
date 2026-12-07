@@ -44,4 +44,82 @@ def assign_home_away(
         (rounds with (home, away) order fixed, number of breaks per team,
         errors naming the round and team that failed).
     """
-    raise NotImplementedError
+    breaks = {}
+    errors = []
+    assigned_rounds = []
+
+    history = {}
+
+    for round_index, round_matches in enumerate(rounds):
+        assigned = []
+
+        home_teams = set()
+
+        for match_index, (team1, team2) in enumerate(round_matches):
+
+            # alternate venues by round and position
+            if (round_index + match_index) % 2 == 0:
+                home = team1
+                away = team2
+            else:
+                home = team2
+                away = team1
+
+            # ground share validation
+            conflict = False
+            for a, b in ground_share_pairs:
+                if (
+                        (home == a and b in home_teams)
+                        or
+                        (home == b and a in home_teams)
+                ):
+                    conflict = True
+                    break
+
+            if conflict:
+                home, away = away, home
+
+            home_teams.add(home)
+
+            history.setdefault(home, [])
+            history.setdefault(away, [])
+
+            history[home].append("H")
+            history[away].append("A")
+
+            assigned.append((home, away))
+
+        assigned_rounds.append(assigned)
+
+    for team, pattern in history.items():
+        breaks[team] = 0
+
+        for i in range(1, len(pattern)):
+            if pattern[i] == pattern[i - 1]:
+                breaks[team] += 1
+
+        for i in range(2, len(pattern)):
+            if (
+                    pattern[i]
+                    == pattern[i - 1]
+                    == pattern[i - 2]
+            ):
+                errors.append(
+                    f"Team {team} has 3 consecutive {pattern[i]}"
+                )
+
+        if len(pattern) >= 2:
+            if pattern[0] == pattern[1]:
+                errors.append(
+                    f"Team {team} first two matches identical"
+                )
+
+            if (
+                    pattern[0] == "A"
+                    and pattern[-1] == "A"
+            ):
+                errors.append(
+                    f"Team {team} first and last away"
+                )
+
+    return assigned_rounds, breaks, errors
