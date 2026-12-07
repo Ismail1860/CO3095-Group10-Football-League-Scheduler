@@ -44,4 +44,57 @@ def mirror_second_half(
     Returns:
         (second-half rounds, second-half byes, errors or reported conflicts).
     """
-    raise NotImplementedError
+    errors = []
+
+    if fmt != "double":
+        errors.append("Second half only exists for double format")
+        return [], [], errors
+
+    if not first_half:
+        errors.append("First half is incomplete")
+        return [], [], errors
+
+    second_half = []
+    second_half_byes = byes.copy()
+
+    for round_matches in first_half:
+        mirrored_round = []
+
+        for home, away in round_matches:
+            mirrored_round.append((away, home))
+
+        second_half.append(mirrored_round)
+
+    if first_half and second_half:
+
+        last_round_pairs = {
+            tuple(sorted(match))
+            for match in first_half[-1]
+        }
+
+        first_second_pairs = {
+            tuple(sorted(match))
+            for match in second_half[0]
+        }
+
+        if last_round_pairs & first_second_pairs:
+            if len(second_half) > 1:
+                second_half[0], second_half[1] = (
+                    second_half[1],
+                    second_half[0],
+                )
+
+    pair_counts = {}
+
+    for round_matches in first_half + second_half:
+        for home, away in round_matches:
+            key = tuple(sorted([home, away]))
+            pair_counts[key] = pair_counts.get(key, 0) + 1
+
+    for pair, count in pair_counts.items():
+        if count != 2:
+            errors.append(
+                f"Pair {pair} appears {count} times"
+            )
+
+    return second_half, second_half_byes, errors
