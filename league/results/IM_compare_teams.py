@@ -55,4 +55,36 @@ def compare_teams(
         -1 if A ranks above B, 1 if B ranks above A, 0 only when a play-off is
         needed (AC6, AC11).
     """
-    raise NotImplementedError
+    # AC9 needs no decision here: Ismail-2 leaves expunged results out of the
+    # rows, so the totals compared below are already the remaining results.
+    if row_a.withdrawn and not row_b.withdrawn:  # AC8
+        return 1
+    if row_b.withdrawn and not row_a.withdrawn:  # AC8
+        return -1
+    if row_a.points > row_b.points:  # AC1
+        return -1
+    if row_a.points < row_b.points:
+        return 1
+    if row_a.goal_difference > row_b.goal_difference:  # AC2
+        return -1
+    if row_a.goal_difference < row_b.goal_difference:
+        return 1
+    if row_a.goals_for > row_b.goals_for:  # AC3
+        return -1
+    if row_a.goals_for < row_b.goals_for:
+        return 1
+    if h2h_complete:  # AC10
+        if h2h_points_a > h2h_points_b:  # AC4
+            return -1
+        if h2h_points_a < h2h_points_b:
+            return 1
+        if h2h_away_goals_a > h2h_away_goals_b:  # AC5
+            return -1
+        if h2h_away_goals_a < h2h_away_goals_b:
+            return 1
+    if decides_place:  # AC6
+        return 0
+    # AC7. Team names are unique ignoring case (Jose-2 AC4), so never level.
+    if row_a.team_name.lower() < row_b.team_name.lower():
+        return -1
+    return 1
