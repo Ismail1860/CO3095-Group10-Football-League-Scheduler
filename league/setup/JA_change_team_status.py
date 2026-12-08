@@ -1,9 +1,3 @@
-"""Jose-5: Change a team's status (owner: Jose Africa).
-
-Move a team between ACTIVE, SUSPENDED and WITHDRAWN under the disciplinary
-rules, log the change, and list the future fixtures affected.
-"""
-
 from datetime import date
 from typing import List, Optional, Tuple
 
@@ -20,39 +14,55 @@ def change_team_status(
     confirmed: bool = False,
     override: bool = False,
 ) -> Tuple[List[str], List[str]]:
-    """Jose-5: Change a team's status.
 
-    User story:
-        As a league admin, I want to move a team between active, suspended and
-        withdrawn, so that disciplinary decisions are recorded properly and the
-        affected fixtures are easy to find.
+    errors = []
+    message = []
 
-    Acceptance criteria:
-        1) Reject an unknown status value.
-        2) Reject a change to the same status.
-        3) Active → suspended allowed only with a reason.
-        4) Suspension must have an end date after today.
-        5) Suspended → active allowed only on or after the suspension end date,
-           unless overridden.
-        6) Active or suspended → withdrawn requires administrator confirmation.
-        7) Withdrawn is final: reject any change away from withdrawn.
-        8) Before the season starts, withdrawing removes the team instead of
-           marking it.
-        9) Log every status change with date and reason.
-        10) Return the list of future fixtures affected by the change.
+    if team is None:
+        errors.append("team not found")
+        return (message, errors)
 
-    Args:
-        league: the league (teams, fixtures, season start, log).
-        team: the team, or None if not found.
-        new_status: a TeamStatus value.
-        reason: reason for the change (required for suspension).
-        end_date: suspension end date.
-        today: date of the change.
-        confirmed: administrator confirmation for withdrawal (AC6).
-        override: allow early return from suspension (AC5).
+    old_status = team.status
 
-    Returns:
-        (IDs of future matches affected, errors). Errors empty means the change
-        was applied.
-    """
-    raise NotImplementedError
+
+    if new_status not in ["ACTIVE", "SUSPENDED", "WITHDRAWN"]:
+        errors.append("unknown status")
+
+    if old_status == "WITHDRAWN":
+        errors.append("a withdrawn team cannot change status")
+    elif new_status == old_status:
+        errors.append("team already has this status")
+
+    if old_status == "ACTIVE" and new_status == "SUSPENDED":
+        if reason is None or reason.strip() == "":
+            errors.append("a reason is needed to suspend a team")
+        if end_date is None or end_date <= today:
+            errors.append("suspension end date must be after today")
+
+    if old_status == "SUSPENDED" and new_status == "ACTIVE":
+        if today < team.suspension_end and not override:
+            errors.append("suspension has not ended yet")
+
+    if new_status == "WITHDRAWN" and old_status != "WITHDRAWN":
+        if not confirmed:
+            errors.append("withdrawal needs administrator confirmation")
+
+    if len(errors) > 0:
+        return (message, errors)
+
+
+    for match in league.fixtures:
+        if (match.home == team or match.away == team) and match.date > today:
+            message.append(match.id)
+
+
+    if new_status == "WITHDRAWN" and today < league.start_date:
+        league.teams.remove(team)
+    else:
+        team.status = new_status
+        if new_status == "SUSPENDED":
+            team.suspension_end = end_date
+
+    league.log.append((today, team.name, old_status, new_status, reason))
+
+    return (message, errors)
