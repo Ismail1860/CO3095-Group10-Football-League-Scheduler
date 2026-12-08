@@ -1,8 +1,3 @@
-"""Jose-3: Assign a stadium (including ground shares) (owner: Jose Africa).
-
-Give a team a home stadium, handling ground shares (max two tenants) and
-releasing the team's previous stadium.
-"""
 
 from typing import List, Optional
 
@@ -14,39 +9,58 @@ def assign_stadium(
     team: Optional[Team],
     stadium: Optional[Stadium],
     force: bool = False,
+
 ) -> List[str]:
-    """Jose-3: Assign a stadium (including ground shares).
+    errors = []
+    max_tenant = 2
 
-    User story:
-        As a league admin, I want to give each team a home stadium and allow
-        two teams to share one, so that we never end up with two home games at
-        the same ground on the same day.
+    if stadium is None:
+        errors.append("Stadium does not exist")
 
-    Acceptance criteria:
-        1) Reject if the stadium does not exist.
-        2) Reject if the team does not exist.
-        3) Allow immediately if the stadium has no current tenant.
-        4) Reject if the stadium already has 2 tenants (max ground share).
-        5) Reject if the tenant team is withdrawn (ground share must be with an
-           active team).
-        6) Reject if capacity is below the league minimum.
-        7) Reject if the stadium's unavailable dates cover more than 25% of the
-           season.
-        8) Mark both teams as ground-share partners when a second tenant is
-           added.
-        9) Reject re-assigning a team to the stadium it already uses.
-        10) If the team had a previous stadium, release it and update that
-            stadium's tenant list.
-        11) Block the change after fixtures are generated unless forced by an
-            administrator.
+    if team is None:
+        errors.append("team does not exist")
 
-    Args:
-        league: the league (min capacity, season dates, teams, fixtures).
-        team: the team, or None if it does not exist.
-        stadium: the stadium, or None if it does not exist.
-        force: administrator override after fixtures exist (AC11).
+    if len(errors) > 0:
+        return errors
 
-    Returns:
-        [] when assigned; otherwise the error messages.
-    """
-    raise NotImplementedError
+    if len(league.fixtures) > 0 and not force:
+        errors.append("existing fixtures generated, administrator should edit this")
+
+    if team.stadium == stadium:
+        errors.append("Team stadium already assigned")
+
+    if stadium.capacity < league.min_capacity:
+        errors.append("stadium capacity below minimum capacity")
+
+    unavailable = 0
+    for day in stadium.unavailable_dates:
+        if league.start_date <= day and day <= league.end_date:
+            unavailable = unavailable + 1
+    season_days = (league.end_date - league.start_date).days + 1
+    if unavailable * 4 > season_days:
+        errors.append("stadium is unavailable for more than 25% of the season")
+
+    if len(stadium.tenants) > 0:
+        if len(stadium.tenants) >= max_tenant:
+            errors.append("stadium already has 2 tenants")
+        for tenant in stadium.tenants:
+            if tenant.status == "WITHDRAWN":
+                errors.append("cannot share with a withdrawn team")
+
+    if len(errors) > 0:
+        return errors
+
+    if team.stadium is not None:
+        team.stadium.tenants.remove(team)
+        if team.partner is not None:
+            team.partner.partner = None
+            team.partner = None
+
+    if len(stadium.tenants) == 1:
+        other = stadium.tenants[0]
+        other.partner = team
+        team.partner = other
+
+    stadium.tenants.append(team)
+    team.stadium = stadium
+    return errors
