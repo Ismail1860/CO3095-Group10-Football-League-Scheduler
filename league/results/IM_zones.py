@@ -6,6 +6,7 @@ play-off, safe or relegation.
 
 from typing import List, Tuple
 
+from league.constants import Zone
 from league.models import TableRow
 
 
@@ -47,5 +48,36 @@ def assign_zones(
 
     Returns:
         ((position, team ID, Zone value) for every team, errors).
+        Withdrawn teams are expected at the bottom, where Ismail-3 puts them.
     """
-    raise NotImplementedError
+    if promotion < 0 or playoff < 0 or relegation < 0:  # AC1
+        return [], ["A zone size cannot be negative."]
+
+    top_places, top_zone = promotion, Zone.PROMOTION  # AC2
+    if promotion == 0:  # AC6
+        top_places, top_zone = 1, Zone.CHAMPION
+    elif top_division:  # AC8
+        top_zone = Zone.QUALIFICATION
+
+    if top_places + playoff + relegation > len(sorted_rows):  # AC1
+        return [], ["The zones overlap: there are more places than teams."]
+
+    # AC7: withdrawn teams are at the bottom, so each one already takes one of
+    # these relegation places and leaves one fewer for the other teams.
+    last_safe = len(sorted_rows) - relegation
+
+    # AC9 needs no check: the zones are worked out again on every call.
+    places = []
+    for position, row in enumerate(sorted_rows, start=1):
+        if row.withdrawn:  # AC7: relegated even if no places are left
+            zone = Zone.RELEGATION
+        elif position <= top_places:  # AC2, AC6, AC8
+            zone = top_zone
+        elif position <= top_places + playoff:  # AC3
+            zone = Zone.PLAYOFF
+        elif position > last_safe:  # AC4
+            zone = Zone.RELEGATION
+        else:  # AC5
+            zone = Zone.SAFE
+        places.append((position, row.team_id, zone))  # AC10
+    return places, []
