@@ -6,7 +6,18 @@ saying which criterion decided each place.
 
 from typing import Dict, List, Tuple
 
+from league.constants import MatchStatus, ResultType
 from league.models import Match
+
+# Criteria that can decide a place (AC10)
+POINTS = "head-to-head points"
+AWAY_GOALS = "head-to-head away goals"
+PLAY_OFF = "play-off"
+ALPHABETICAL = "alphabetical"
+
+# Matches that will still be played, so the mini-table can change (AC4)
+NOT_PLAYED_YET = (MatchStatus.SCHEDULED, MatchStatus.IN_PROGRESS,
+                  MatchStatus.POSTPONED, MatchStatus.ABANDONED)
 
 
 def build_h2h_table(
@@ -53,6 +64,81 @@ def build_h2h_table(
 
     Returns:
         (ordered (team_id, deciding criterion) pairs, provisional flag,
-        errors).
+        errors). The ordering looks only at head-to-head games, so it is
+        meant for teams already level on points, goal difference and goals.
     """
-    raise NotImplementedError
+    group = list(dict.fromkeys(team_ids))  # each team once, order kept
+    if len(group) < 2:  # AC1
+        return [], False, ["At least 2 teams are needed for a head-to-head."]
+
+    provisional = False
+    counted = []
+    for match in matches:
+        if match.home_team_id not in group or match.away_team_id not in group:
+            continue  # AC2
+        if match.status == MatchStatus.PLAYED and match.result is not None:
+            counted.append(match)  # AC3, AC11: forfeits hold the awarded score
+        elif match.status in NOT_PLAYED_YET:  # AC4
+            provisional = True
+
+    # Groups still to be ordered, best first, each with the criterion that
+    # split it from the teams around it. AC9: two teams go the same way.
+    order = []
+    pending = [(group, "")]
+    while pending:
+        tied, criterion = pending.pop(0)
+        if len(tied) == 1:
+            order.append((tied[0], criterion))
+            continue
+
+        # AC5-7: a mini-table of the games between the teams still tied
+        points = dict.fromkeys(tied, 0)
+        away_goals = dict.fromkeys(tied, 0)
+        for match in counted:
+            home, away = match.home_team_id, match.away_team_id
+            if home not in tied or away not in tied:
+                continue
+            result = match.result
+            away_goals[away] += result.away_goals  # AC6
+            if result.result_type == ResultType.BOTH_FORFEIT:
+                continue  # no points for either side, as in Ismail-2
+            if result.home_goals > result.away_goals:  # AC5
+                points[home] += win_pts
+                points[away] += loss_pts
+            elif result.home_goals < result.away_goals:
+                points[home] += loss_pts
+                points[away] += win_pts
+            else:
+                points[home] += draw_pts
+                points[away] += draw_pts
+
+        # Split the tied teams into runs that are level on both criteria
+        ranked = sorted(tied, key=lambda t: (-points[t], -away_goals[t]))
+        runs = [[ranked[0]]]
+        for team in ranked[1:]:
+            previous = runs[-1][0]
+            if (points[team], away_goals[team]) == (
+                    points[previous], away_goals[previous]):
+                runs[-1].append(team)
+            else:
+                runs.append([team])
+
+        if len(runs) == 1:  # AC8: nobody separates
+            fallback = ALPHABETICAL
+            if decides_place:
+                fallback = PLAY_OFF
+            for team in sorted(tied,
+                               key=lambda t: team_names.get(t, t).lower()):
+                order.append((team, fallback))
+            continue
+
+        # AC7: place each run; runs of 2 or more are re-applied on their own
+        split = []
+        for run in runs:
+            level_on_points = [t for t in tied if points[t] == points[run[0]]]
+            if len(level_on_points) == len(run):
+                split.append((run, POINTS))
+            else:
+                split.append((run, AWAY_GOALS))
+        pending[0:0] = split
+    return order, provisional, []

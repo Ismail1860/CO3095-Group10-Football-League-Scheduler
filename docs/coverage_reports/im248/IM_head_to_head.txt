@@ -1,0 +1,50 @@
+Ismail-4 IM_head_to_head.py: coverage per technique (line and branch)
+Tools: pytest 8.3.5, coverage.py 7.6.12, Python 3.9
+Command for each technique folder:
+  python -m coverage run --branch -m pytest im248/test/<box>/<technique>/test_IM_head_to_head.py
+  python -m coverage report -m --include=league/results/IM_head_to_head.py
+
+== blackbox/equivalence_partitioning: 20 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      0     38      0   100%
+
+== blackbox/boundary_value_analysis: 11 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      4     38      5    92%   78, 81->76, 100, 104, 129
+
+== blackbox/category_partition: 9 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      0     38      0   100%
+
+== blackbox/random_testing: 2 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      1     38      1    98%   72
+
+== whitebox/statement_coverage: 3 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      0     38      2    98%   81->76, 128->130
+
+== whitebox/branch_coverage: 13 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      0     38      0   100%
+
+== whitebox/path_coverage: 20 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      0     38      0   100%
+
+== whitebox/symbolic_execution: 17 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      1     38      1    98%   100
+
+== whitebox/concolic_testing: 17 passed
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+league/results/IM_head_to_head.py      68      1     38      1    98%   100
