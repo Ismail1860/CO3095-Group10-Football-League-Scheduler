@@ -1,46 +1,71 @@
-"""Jose-6: Readiness check before generating fixtures (owner: Jose Africa).
-
-Report whether the league is ready for fixture generation, listing every
-failure and warning.
-"""
-
 from datetime import date
 
 from league.models import League, CheckResult
+from league.setup.JA_validate_squad import validate_squad
 
 
 def check_readiness(
     league: League,
     today: date,
 ) -> CheckResult:
-    """Jose-6: Readiness check before generating fixtures.
 
-    User story:
-        As the fixture secretary, I want a readiness report on the league
-        before I generate fixtures, so that the generator never runs on missing
-        stadiums, bad squads or impossible dates.
+    failures = []
+    warnings = []
+    active_count = 0
 
-    Acceptance criteria:
-        1) Fail if the league has fewer than 4 active teams.
-        2) Warn if the team count is odd (a bye will be needed).
-        3) Fail if any active team has no stadium.
-        4) Fail if any team's squad is invalid (uses Jose-4).
-        5) Fail if fixtures already exist.
-        6) Fail if season dates are missing or invalid.
-        7) Fail if the number of available weekends is less than the number of
-           rounds.
-        8) Warn if there are ground-share pairs (constraint for Yousef-2).
-        9) Warn if no derby pairs are defined.
-        10) Warn if any stadium has unavailable dates inside the season.
-        11) Return status READY, READY_WITH_WARNINGS or NOT_READY with all
-            messages.
+    for team in league.teams:
+        if team.status == "ACTIVE":
+            active_count = active_count + 1
+        if team.status == "ACTIVE" and team.stadium is None:
+            failures.append("team is missing stadiums")
+        if team.partner is not None:
+            warnings.append("there are ground share pairs")
 
-    Args:
-        league: the league to check.
-        today: date of the check (needed by Jose-4).
+        other_ids = []
+        for other in league.teams:
+            if other != team:
+                for player in other.players:
+                    other_ids.append(player.id)
+        squad_errors = validate_squad(team, team.players, other_ids,
+                                      league.registration_deadline,
+                                      league.window_start, league.window_end, today)
+        if len(squad_errors) > 0:
+            failures.append("squad is invalid")
 
-    Returns:
-        status READY, READY_WITH_WARNINGS or NOT_READY with all messages
-        (AC11).
-    """
-    raise NotImplementedError
+    if active_count < 4:
+        failures.append("there are less than 4 active teams")
+
+    if active_count % 2 == 1:
+        warnings.append("team is odd number")
+
+    if len(league.fixtures) > 0:
+        failures.append("fixtures already exist")
+
+    start = league.start_date
+    end = league.end_date
+    if start is None or end is None or end <= start:
+        failures.append("season dates are invalid")
+    else:
+        rounds = active_count - 1
+        if active_count % 2 == 1:
+            rounds = active_count
+        if league.fmt == "double":
+            rounds = rounds * 2
+        if (end - start).days // 7 < rounds:
+            failures.append("not enough weekends")
+
+        for team in league.teams:
+            if team.stadium is not None:
+                for day in team.stadium.unavailable_dates:
+                    if start <= day and day <= end:
+                        warnings.append("stadium unavailable")
+
+    if len(league.derbies) == 0:
+        warnings.append("no derbies found")
+
+    status = "READY"
+    if len(warnings) > 0:
+        status = "READY_WITH_WARNINGS"
+    if len(failures) > 0:
+        status = "NOT_READY"
+    return CheckResult(status, failures + warnings)
