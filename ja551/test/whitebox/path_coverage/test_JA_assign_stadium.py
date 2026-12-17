@@ -65,3 +65,5 @@ def test_unavailable_dates_boundary(days, rejected):
 def test_fixtures_boundary(fixtures, force, rejected):
     errors = assign_stadium(League(fixtures), team("Ashford"), ground(), force)
     assert ("existing fixtures generated, administrator should edit this" in errors) == rejected
+
+    ""
