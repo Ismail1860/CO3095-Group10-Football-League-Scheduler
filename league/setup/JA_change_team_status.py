@@ -66,3 +66,5 @@ def change_team_status(
     league.log.append((today, team.name, old_status, new_status, reason))
 
     return (message, errors)
+
+""
