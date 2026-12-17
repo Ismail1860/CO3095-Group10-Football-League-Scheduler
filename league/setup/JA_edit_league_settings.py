@@ -1,9 +1,3 @@
-"""Jose-8: Edit league settings once the season is set up (owner: Jose Africa).
-
-Change one league setting, refusing changes that are locked once fixtures,
-results or the season have started, and log accepted changes.
-"""
-
 from datetime import date
 from typing import List
 
@@ -17,34 +11,80 @@ def edit_league_setting(
     today: date,
     existing_names: List[str],
 ) -> List[str]:
-    """Jose-8: Edit league settings once the season is set up.
 
-    User story:
-        As a league admin, I want to change league settings, but with some of
-        them locked once fixtures or results exist, so that a late change can't
-        break the schedule or the table.
+    errors = []
+    old_value = None
+    settings = ["name", "team_count", "format", "points",
+                "start_date", "end_date", "promotion_zone", "relegation_zone"]
 
-    Acceptance criteria:
-        1) Reject an unknown setting name.
-        2) Name change allowed at any time but must stay unique.
-        3) Team count change blocked once fixtures exist.
-        4) Format change blocked once fixtures exist.
-        5) Points system change blocked once the first result is recorded.
-        6) Start date change blocked once the season has started.
-        7) End date can be extended but not moved before the last scheduled
-           fixture.
-        8) Zone sizes (promotion/relegation) cannot exceed half the team count.
-        9) Zone size change blocked in the final 5 rounds.
-        10) Every accepted change is logged with old and new value.
+    if setting not in settings:
+        errors.append("unknown setting")
+        return errors
 
-    Args:
-        league: the league.
-        setting: a Setting name.
-        value: the new value (str, int or date depending on the setting).
-        today: date of the change.
-        existing_names: names of other saved leagues (AC2).
+    if setting == "name":
+        if value.strip() == "":
+            errors.append("name required")
+        elif value in existing_names:
+            errors.append("name in use with other league")
+        else:
+            old_value = league.name
+            league.name = value
 
-    Returns:
-        [] when the change is applied and logged; otherwise the errors.
-    """
-    raise NotImplementedError
+    elif setting == "team_count":
+        if len(league.fixtures) > 0:
+            errors.append("team count is locked")
+        else:
+            old_value = league.team_count
+            league.team_count = value
+
+    elif setting == "format":
+        if len(league.fixtures) > 0:
+            errors.append("format locked")
+        else:
+            old_value = league.fmt
+            league.fmt = value
+
+    elif setting == "points":
+        if len(league.results) > 0:
+            errors.append("points are locked once results exist")
+        else:
+            old_value = league.points
+            league.points = value
+
+    elif setting == "start_date":
+        if today >= league.start_date:
+            errors.append("start date is locked once the season has started")
+        else:
+            old_value = league.start_date
+            league.start_date = value
+
+    elif setting == "end_date":
+        too_early = False
+        for match in league.fixtures:
+            if match.date > value:
+                too_early = True
+        if too_early:
+            errors.append("end date cannot be before the last fixture")
+        else:
+            old_value = league.end_date
+            league.end_date = value
+
+    else:
+        if value > league.team_count // 2:
+            errors.append("zones must not be half the teams")
+        if league.total_rounds - league.current_round <= 5:
+            errors.append("zones locked in 5 rounds")
+        if len(errors) == 0:
+            if setting == "promotion_zone":
+                old_value = league.promotion_zone
+                league.promotion_zone = value
+            else:
+                old_value = league.relegation_zone
+                league.relegation_zone = value
+
+    if len(errors) == 0:
+        league.log.append((today, setting, old_value, value))
+
+    return errors
+
+""
