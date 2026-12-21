@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (constraints negated and solved by hand)
 # Owner: Ismail Mahomed
 # Function under test: assign_zones (Ismail-6)
-# Run table: docs/symbolic/im248/IM_zones.md
 #
 # Bounded model: two teams; only the second can be withdrawn.
 # Symbols: p, q, r promotion, play-off and relegation places; Z top division;
