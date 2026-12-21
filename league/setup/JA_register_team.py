@@ -58,3 +58,4 @@ def register_team(
     new_team = Team(name, short_code.upper(), stadium)
     league.teams.append(new_team)
     return (new_team, [], warnings)
+""
