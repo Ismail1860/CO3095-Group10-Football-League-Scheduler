@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (constraints negated and solved by hand)
 # Owner: Ismail Mahomed
 # Function under test: process_deduction (Ismail-5)
-# Run table: docs/symbolic/im248/IM_points_deduction.md
 #
 # Symbols: T team row (None or a row), W withdrawn, A action, P points,
 # R reason, S suspended, I deduction ID; the list holds 0 or 1 deduction

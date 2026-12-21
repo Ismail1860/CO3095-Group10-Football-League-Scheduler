@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (constraints negated and solved by hand)
 # Owner: Ismail Mahomed
 # Function under test: compare_teams (Ismail-3)
-# Run table: docs/symbolic/im248/IM_compare_teams.md
 #
 # Start from a concrete seed, record the path condition, negate the last
 # constraint whose other side has not been explored, solve it, and run again.
