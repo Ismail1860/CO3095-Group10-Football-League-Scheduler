@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (constraints negated and solved by hand)
 # Owner: Ismail Mahomed
 # Functions under test: update_team_records and its helper rebuild_table (Ismail-2)
-# Run tables: docs/symbolic/im248/IM_update_records.md
 #
 # Start from a concrete seed, record the path condition, negate the last
 # constraint whose other side has not been explored, solve it, and run again.

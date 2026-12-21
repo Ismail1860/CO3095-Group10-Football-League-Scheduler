@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (path conditions solved by hand)
 # Owner: Ismail Mahomed
 # Function under test: build_h2h_table (Ismail-4)
-# Tree and path conditions: docs/symbolic/im248/IM_head_to_head.md
 #
 # Bounded model: team A = T001 (Ashford), team B = T002 (Barton), and one game
 # M. Points are fixed at 3/1/0.

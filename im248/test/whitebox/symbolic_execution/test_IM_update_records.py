@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (path conditions solved by hand)
 # Owner: Ismail Mahomed
 # Functions under test: update_team_records and its helper rebuild_table (Ismail-2)
-# Trees and path conditions: docs/symbolic/im248/IM_update_records.md
 #
 # Symbols: RH, RA rows; EH, EA expunged flags; P previous result;
 #          K, H, A type, home goals and away goals of the new result;

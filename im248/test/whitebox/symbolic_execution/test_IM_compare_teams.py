@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (path conditions solved by hand)
 # Owner: Ismail Mahomed
 # Function under test: compare_teams (Ismail-3)
-# Tree and path conditions: docs/symbolic/im248/IM_compare_teams.md
 #
 # Symbols (a for team A, b for team B): W withdrawn, P points, D goal
 # difference, G goals scored, H head-to-head points, X head-to-head away goals,

@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (constraints negated and solved by hand)
 # Owner: Ismail Mahomed
 # Function under test: record_result (Ismail-1)
-# Run table: docs/symbolic/im248/IM_record_result.md
 #
 # Start from one concrete input, record the path condition it follows, negate
 # the last constraint, solve it, and run again. Only the values named in the
