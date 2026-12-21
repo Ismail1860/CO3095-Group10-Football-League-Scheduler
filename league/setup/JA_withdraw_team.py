@@ -1,13 +1,9 @@
-"""Jose-7: Team withdraws mid-season (owner: Jose Africa).
-
-Handle a team leaving during the season: expunge or award its matches depending
-on how many are played, and keep the table fair.
-"""
 
 from datetime import date
 from typing import Dict, List, Optional, Tuple
 
-from league.models import League, Team
+from league.constants import MatchStatus, ResultType, TeamStatus
+from league.models import League, Team, Result
 
 
 def withdraw_team(
@@ -16,42 +12,67 @@ def withdraw_team(
     reason: str,
     today: date,
 ) -> Tuple[Dict[str, List[str]], List[str]]:
-    """Jose-7: Team withdraws mid-season.
 
-    User story:
-        As a league admin, I want to handle a team pulling out during the
-        season (expunging or awarding its matches depending on how far in we
-        are), so that the table stays fair for everyone else.
+    errors = []
+    summary = {"expunged": [], "awarded": [], "cancelled": []}
+    team_matches = []
+    played = 0
+    active = 0
 
-    Acceptance criteria:
-        1) Reject if the team is already withdrawn.
-        2) Reject if the season has finished.
-        3) If the season has not started, remove the team and flag fixtures for
-           regeneration.
-        4) If fewer than half of the team's matches are played, expunge all its
-           results.
-        5) If half or more are played, keep played results.
-        6) Then award remaining matches to opponents using the league's forfeit
-           score.
-        7) Cancel all future fixtures involving the team.
-        8) Free any ground-share partner's stadium constraints.
-        9) If withdrawal leaves fewer than 4 active teams, mark the league as
-           void.
-        10) Request a standings recalculation (uses Ismail-2).
-        11) Record the withdrawal reason and date.
-        12) Return a summary of expunged, awarded and cancelled matches.
+    if team is None:
+        return (summary, ["teams does not exist"])
 
-    Note: an acceptance-criterion wording change is pending (OQ-17). Re-sync
-    this docstring when docs/user_stories.csv is updated.
+    if team.status == TeamStatus.WITHDRAWN:
+        errors.append("teams has already been withdrawn")
 
-    Args:
-        league: the league.
-        team: the withdrawing team, or None if not found.
-        reason: reason for withdrawal (AC11).
-        today: date of withdrawal.
+    if today > league.end_date:
+        errors.append("season has already finished")
 
-    Returns:
-        ({'expunged': [...], 'awarded': [...], 'cancelled': [...]} match IDs,
-        errors) (AC12).
-    """
-    raise NotImplementedError
+    if len(errors) > 0:
+        return (summary, errors)
+
+    if today < league.start_date:
+        league.teams.remove(team)
+        league.fixtures = []
+        return (summary, [])
+
+    for match in league.fixtures:
+        if match.home_team_id == team.team_id or match.away_team_id == team.team_id:
+            team_matches.append(match)
+            if match.status == MatchStatus.PLAYED:
+                played = played + 1
+
+    if played * 2 < len(team_matches):
+        team.expunged = True
+        for match in team_matches:
+            if match.status == MatchStatus.PLAYED:
+                summary["expunged"].append(match.match_id)
+    else:
+        for match in team_matches:
+            if match.status != MatchStatus.PLAYED:
+                if match.home_team_id == team.team_id:
+                    match.result = Result(0, league.forfeit_score, ResultType.FORFEIT)
+                else:
+                    match.result = Result(league.forfeit_score, 0, ResultType.FORFEIT)
+                match.status = MatchStatus.PLAYED
+                summary["awarded"].append(match.match_id)
+
+    for match in team_matches:
+        if match.status != MatchStatus.PLAYED and match.date > today:
+            league.fixtures.remove(match)
+            summary["cancelled"].append(match.match_id)
+
+    if team.ground_share_partner is not None:
+        team.ground_share_partner.ground_share_partner = None
+        team.ground_share_partner = None
+
+    for other in league.teams:
+        if other != team and other.status != TeamStatus.WITHDRAWN:
+            active = active + 1
+    if active < 4:
+        league.status = "VOID"
+
+    team.status = TeamStatus.WITHDRAWN
+    league.log.append(team.name + " withdrew on " + str(today) + ": " + reason)
+
+    return (summary, [])
