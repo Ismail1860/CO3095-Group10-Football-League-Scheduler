@@ -6,6 +6,7 @@ safe, and how many points it needs.
 
 from typing import Dict, List, Optional, Tuple
 
+from league.constants import ClinchStatus, ClinchTarget
 from league.models import TableRow
 
 
@@ -59,5 +60,73 @@ def check_clinched(
 
     Returns:
         (ClinchStatus value, points needed to secure the outcome, errors).
+        Points needed is 0 once the outcome is decided; otherwise it is the
+        points the team needs to pass every team that could still catch it
+        (title) or finish below it (relegation). A team "cannot overtake on
+        goal difference" only when both teams have no games left and the
+        team ahead has the better goal difference.
     """
-    raise NotImplementedError
+    rows = {row.team_id: row for row in sorted_rows}
+    team = rows.get(team_id)
+    if team is None:  # AC1
+        return None, 0, ["Unknown team: %s." % team_id]
+    if target not in ClinchTarget.ALL:
+        return None, 0, ["The target must be title or relegation."]
+    if team.withdrawn:  # AC10
+        return None, 0, ["%s has withdrawn, so it is not checked." % team_id]
+
+    active = [row for row in sorted_rows if not row.withdrawn]  # AC10
+    others = [row for row in active if row.team_id != team_id]
+
+    def most(row: TableRow) -> int:
+        # AC2. Points already include deductions (AC9), and games left
+        # include undated postponed matches (AC11).
+        return row.points + games_left.get(row.team_id, 0) * win_pts
+
+    if target == ClinchTarget.TITLE:
+        rivals = others
+    else:
+        if relegation_places < 0 or relegation_places >= len(active):
+            return None, 0, ["The relegation places do not fit the table."]
+        above_zone = active[len(active) - relegation_places - 1]
+        if most(team) < above_zone.points:  # AC6
+            return ClinchStatus.RELEGATED, 0, []
+        if most(team) == above_zone.points and locked(  # AC7
+                above_zone, team, games_left):
+            return ClinchStatus.RELEGATED, 0, []
+        # AC8: the teams that must finish below this one. For a team above
+        # the zone these are exactly the teams in the zone.
+        rivals = others[len(others) - relegation_places:]
+
+    needed = 0
+    for rival in rivals:
+        if most(rival) > team.points or (  # AC3, AC5, AC8
+                most(rival) == team.points
+                and not locked(team, rival, games_left)):  # AC4
+            needed = max(needed, most(rival) + 1 - team.points)
+    if needed == 0:
+        if target == ClinchTarget.TITLE:
+            return ClinchStatus.CHAMPION, 0, []  # AC3-4
+        return ClinchStatus.SAFE, 0, []  # AC8
+    return ClinchStatus.NOT_DECIDED, needed, []  # AC5, AC12
+
+
+def locked(ahead: TableRow, behind: TableRow,
+           games_left: Dict[str, int]) -> bool:
+    """locked (Ismail-9 helper).
+
+    Helper, not a user story function (exempt from the complexity rule).
+
+    Args:
+        ahead: the team in front on points.
+        behind: the team level with it.
+        games_left: team ID -> games left.
+
+    Returns:
+        True when behind can no longer overtake ahead on goal difference
+        this season (AC4, AC7): neither has a game left and ahead's goal
+        difference is better.
+    """
+    return (games_left.get(ahead.team_id, 0) == 0
+            and games_left.get(behind.team_id, 0) == 0
+            and ahead.goal_difference > behind.goal_difference)
