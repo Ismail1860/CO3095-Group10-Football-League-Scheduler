@@ -1,12 +1,6 @@
-"""Jose-2: Register a team (owner: Jose Africa).
-
-Add a validated team to the league, creating its home stadium when the stadium
-name is new.
-"""
-
 from typing import List, Optional, Tuple
 
-from league.models import League, Team
+from league.models import League, Team, Stadium
 
 
 def register_team(
@@ -16,35 +10,52 @@ def register_team(
     stadium_name: str,
     capacity: int,
 ) -> Tuple[Optional[Team], List[str], List[str]]:
-    """Jose-2: Register a team.
 
-    User story:
-        As a league admin, I want to add a team to the league with its name,
-        short code and home ground, so that only valid teams with unique names
-        end up in the competition.
+    errors = []
+    warnings = []
+    letters = 3
 
-    Acceptance criteria:
-        1) Reject if the league does not exist.
-        2) Reject if fixtures have already been generated (registration
-           closed).
-        3) Reject if the league is already full.
-        4) Reject a duplicate team name (case-insensitive).
-        5) Short code must be exactly 3 letters, else reject.
-        6) Reject a duplicate short code.
-        7) Reject if no home stadium is given.
-        8) Reject if stadium capacity is below the league minimum.
-        9) Flag (warn, not reject) if the team's stadium is already used by
-           another team.
+    if league is None:
+        return (None, ["league does not exist"], [])
 
-    Args:
-        league: the league, or None if it does not exist.
-        name: team name.
-        short_code: three-letter code.
-        stadium_name: home stadium name; empty means none given.
-        capacity: stadium capacity (used when the stadium is new).
+    if len(league.fixtures) > 0:  # AC2
+        errors.append("fixtures already exist")
 
-    Returns:
-        (Team, [], warnings) on success; (None, errors, []) on rejection. AC9
-        produces a warning, not an error.
-    """
-    raise NotImplementedError
+    if len(league.teams) >= league.team_count:
+        errors.append("league is full")
+
+    for team in league.teams:
+        if team.name.lower() == name.lower():
+            errors.append("there are duplicate names")
+        if team.short_code.upper() == short_code.upper():
+            errors.append("short_code already exists")
+
+    if len(short_code) != letters or not short_code.isalpha():
+        errors.append("there are more than 3 letters")
+
+    if stadium_name.strip() == "":
+        errors.append("stadium name is empty")
+
+    if capacity < league.min_capacity:
+        errors.append("capacity exceeds league minimum")
+
+    if len(errors) > 0:
+        return (None, errors, [])
+
+    stadium = None
+    for ground in league.stadiums:
+        if ground.name == stadium_name:
+            stadium = ground
+
+    if stadium is None:
+        stadium = Stadium(stadium_name, capacity)
+        league.stadiums.append(stadium)
+    else:
+        for team in league.teams:
+            if team.stadium == stadium:
+                warnings.append("stadium already used by another team")
+
+    new_team = Team(name, short_code.upper(), stadium)
+    league.teams.append(new_team)
+    return (new_team, [], warnings)
+""
