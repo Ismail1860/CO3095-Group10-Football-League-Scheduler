@@ -1,0 +1,50 @@
+Ismail-9 IM_clinched.py: coverage per technique (line and branch)
+Tools: pytest 8.3.5, coverage.py 7.6.12, Python 3.9
+Command for each technique folder:
+  python -m coverage run --branch -m pytest im248/test/<box>/<technique>/test_IM_clinched.py
+  python -m coverage report -m --include=league/results/IM_clinched.py
+
+== blackbox/equivalence_partitioning: 17 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      0     22      0   100%
+
+== blackbox/boundary_value_analysis: 20 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      3     22      3    90%   72, 74, 76
+
+== blackbox/category_partition: 18 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      1     22      1    97%   96
+
+== blackbox/random_testing: 1 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      3     22      3    90%   72, 74, 96
+
+== whitebox/statement_coverage: 9 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      0     22      0   100%
+
+== whitebox/branch_coverage: 18 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      0     22      0   100%
+
+== whitebox/path_coverage: 15 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      0     22      0   100%
+
+== whitebox/symbolic_execution: 15 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      0     22      0   100%
+
+== whitebox/concolic_testing: 15 passed
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+league/results/IM_clinched.py      37      0     22      0   100%
