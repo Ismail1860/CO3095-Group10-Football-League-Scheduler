@@ -164,9 +164,9 @@ def check_tv_slot(
 
     #AC11 keep original slots then update the previous slots later
     #to be saved it the match hasn't been moved before
-    if getattr(match, "original_date", None) is None:
-        match.original_date = match.match_date
-        match.original_kickoff = match.kickoff
+    if match.tv_original_date is None:
+        match.tv_original_date = match.match_date
+        match.tv_original_kickoff = match.kickoff
 
     match.match_date = slot_date
     match.kickoff = slot_time
@@ -175,4 +175,4 @@ def check_tv_slot(
     if len(warnings) > 0:
         return CheckResult(CheckStatus.ALLOWED_WITH_WARNING, warnings)
 
-    return CheckResult(CheckStatus.ALLOWED, ["TV slot approved."])
+    return CheckResult(CheckStatus.ALLOWED, [])
