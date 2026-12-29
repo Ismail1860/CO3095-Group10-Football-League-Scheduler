@@ -142,7 +142,7 @@ def find_next_date(
             if venue.status == CheckStatus.CLASH:
                 reason = "the venue isn't available due to a clash"
 
-        #ac7 skip dates that would give both teams three
+        # ac7 skip dates that would give both teams three
         if reason is None:
             for team_id in [match.home_team_id, match.away_team_id]:
                 games = []
@@ -163,31 +163,26 @@ def find_next_date(
                     elif other.away_team_id == team_id:
                         games.append((other.match_date, "A"))
 
-                #the proposed match
+                #propsed
                 if team_id == match.home_team_id:
                     games.append((day, "H"))
                 else:
                     games.append((day, "A"))
 
+                #games in date order
                 games.sort()
 
-
+                #wheres the proposition in the list
+                position = 0
                 for i in range(len(games)):
                     if games[i][0] == day:
                         position = i
-                        break
 
-                #three games around the proposed match
-                start = max(0, position - 2)
-                end = min(len(games) - 2, position)
-
-                for i in range(start, end + 1):
-                    if games[i][1] == games[i + 1][1] == games[i + 2][1]:
-                        reason = "three home or away in a row"
-                        break
-
-                if reason is not None:
-                    break
+                # 3 checks for the propsed match
+                for start in range(position - 2, position + 1):
+                    if start >= 0 and start + 2 < len(games):
+                        if games[start][1] == games[start + 1][1] == games[start + 2][1]:
+                            reason = "three home or away in a row"
 
         #ac10, both clubs proposed date is valid and return it
         if index == 0 and preferred_date is not None:
