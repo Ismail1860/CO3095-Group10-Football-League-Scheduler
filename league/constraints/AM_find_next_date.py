@@ -142,34 +142,47 @@ def find_next_date(
             if venue.status == CheckStatus.CLASH:
                 reason = "the venue isn't available due to a clash"
 
-        #ac7 skip dates that give either team 3 days in a row at home or away
-        #CHANGE AS I NEEDED TO USE AI FOR THIS
-        """if reason is None:
+        # ac7 skip dates that would give both teams three
+        if reason is None:
             for team_id in [match.home_team_id, match.away_team_id]:
                 games = []
+
                 for other in fixtures:
-                    if other.match_id == match.match_id or other.match_date is None:
+                    if other.match_id == match.match_id:
                         continue
-                    if other.status == MatchStatus.POSTPONED or other.status == MatchStatus.CANCELLED:
+
+                    if other.match_date is None:
                         continue
+
+                    if other.status in [MatchStatus.POSTPONED, MatchStatus.CANCELLED]:
+                        continue
+
                     if other.home_team_id == team_id:
-                        games.append([other.match_date, "H", False])
+                        games.append((other.match_date, "H"))
+
                     elif other.away_team_id == team_id:
-                        games.append([other.match_date, "A", False])
+                        games.append((other.match_date, "A"))
+
+                #propsed
                 if team_id == match.home_team_id:
-                    games.append([day, "H", True])
+                    games.append((day, "H"))
                 else:
-                    games.append([day, "A", True])
+                    games.append((day, "A"))
+
+                #games in date order
                 games.sort()
+
+                #wheres the proposition in the list
                 position = 0
                 for i in range(len(games)):
-                    if games[i][2]:
+                    if games[i][0] == day:
                         position = i
+
+                # 3 checks for the propsed match
                 for start in range(position - 2, position + 1):
                     if start >= 0 and start + 2 < len(games):
                         if games[start][1] == games[start + 1][1] == games[start + 2][1]:
                             reason = "three home or away in a row"
-                            """
 
         #ac10, both clubs proposed date is valid and return it
         if index == 0 and preferred_date is not None:
