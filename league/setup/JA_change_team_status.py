@@ -75,4 +75,3 @@ def change_team_status(
 
     return (affected, errors)
 
-""
