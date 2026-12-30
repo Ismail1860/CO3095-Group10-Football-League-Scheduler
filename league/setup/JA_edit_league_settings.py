@@ -11,7 +11,6 @@ def edit_league_setting(
     today: date,
     existing_names: List[str],
 ) -> List[str]:
-
     errors = []
     old_value = None
     settings = ["name", "team_count", "format", "points",
@@ -71,7 +70,7 @@ def edit_league_setting(
 
     else:
         if value > league.team_count // 2:
-            errors.append("zones must not be half the teams")
+            errors.append("zones must not be more than half the teams")
         if league.total_rounds - league.current_round <= 5:
             errors.append("zones locked in 5 rounds")
         if len(errors) == 0:

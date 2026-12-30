@@ -1,0 +1,47 @@
+# Input setting
+Setting:
+  name.                               [property Name]
+  team_count.                         [property Locked]
+  format.                             [property Locked]
+  points.                             [property Points]
+  start_date.                         [property Start]
+  end_date.                           [property End]
+  promotion_zone.                     [property Zone]
+  relegation_zone.                    [property Zone]
+  Unknown.                            [error]
+
+# Input value, existing_names
+Name value:
+  New name.                           [if Name]
+  Empty.                              [if Name] [error]
+  Used by another league.             [if Name] [error]
+
+# Input league.fixtures
+Fixtures:
+  None.                               [if Locked]
+  Exist.                              [if Locked] [error]
+
+# Input league.results
+Results:
+  None.                               [if Points]
+  Exist.                              [if Points] [error]
+
+# Input today, league.start_date
+Season:
+  Not started.                        [if Start]
+  Started.                            [if Start] [error]
+
+# Input value, league.fixtures
+Fixtures after the new end date:
+  None.                               [if End]
+  Some.                               [if End] [error]
+
+# Input value, league.team_count
+Zone size:
+  Half the teams or less.             [if Zone]
+  More than half.                     [if Zone] [error]
+
+# Input league.total_rounds, league.current_round
+Rounds left:
+  More than 5.                        [if Zone]
+  5 or fewer.                         [if Zone] [error]
