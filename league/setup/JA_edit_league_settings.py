@@ -85,3 +85,5 @@ def edit_league_setting(
         league.log.append((today, setting, old_value, value))
 
     return errors
+
+""
