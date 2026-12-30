@@ -1,8 +1,3 @@
-"""Jose-4: Check a squad against registration rules (owner: Jose Africa).
-
-Check one team's squad against the league's registration rules and list every
-failure with the player concerned.
-"""
 
 from datetime import date
 from typing import List, Optional, Tuple
@@ -19,38 +14,47 @@ def validate_squad(
     window_end: Optional[date],
     today: date,
 ) -> List[Tuple[str, Optional[str]]]:
-    """Jose-4: Check a squad against registration rules.
 
-    User story:
-        As a team manager, I want my squad checked against the league's
-        registration rules (squad size, goalkeepers, loans, shirt numbers), so
-        that I know before the season whether my team is eligible.
+    errors = []
+    goalkeepers = 0
+    loans = 0
+    shirts_seen = []
 
-    Acceptance criteria:
-        1) Reject fewer than 18 registered players.
-        2) Reject more than 25 registered players.
-        3) Reject fewer than 2 goalkeepers.
-        4) Reject more than 5 loan players.
-        5) Reject duplicate shirt numbers.
-        6) Reject shirt numbers outside 1-99.
-        7) Reject any player under 16.
-        8) Reject a player registered to another team in the same league.
-        9) After the registration deadline, only allow changes during the
-           transfer window.
-        10) Return each failing rule with the player it applies to.
+    if len(players) < 18:
+        errors.append(("squad contains under 18 players", None))
 
-    Args:
-        players: the squad being checked.
-        team_id: the team the squad belongs to.
-        other_team_player_ids: player IDs registered to other teams in the
-            league.
-        registration_deadline: league registration deadline.
-        window_start: transfer window start.
-        window_end: transfer window end.
-        today: date of the check.
+    if len(players) > 25:
+        errors.append(("squad contains over 25 players", None))
 
-    Returns:
-        Each failing rule as (message, player_id or None); empty list means the
-        squad is valid (AC10).
-    """
-    raise NotImplementedError
+    for player in players:
+        if player.position == "GK":
+            goalkeepers = goalkeepers + 1
+
+        if player.on_loan:
+            loans = loans + 1
+
+        if player.shirt_number in shirts_seen:
+            errors.append(("shirt number currently used", player.id))
+        shirts_seen.append(player.shirt_number)
+
+        if player.shirt_number < 1 or player.shirt_number > 99:  # AC6
+            errors.append(("shirt number must be around 1 to 99", player.id))
+
+        age = today.year - player.date_of_birth.year
+        if age < 16:
+            errors.append(("player is under 16", player.id))
+
+        if player.id in other_team_player_ids:
+            errors.append(("player is in other team", player.id))
+
+    if goalkeepers < 2:
+        errors.append(("less than 2 goalkeepers", None))
+
+    if loans > 5:
+        errors.append(("more than 5 loan players", None))
+
+    if registration_deadline is not None and today > registration_deadline:  # AC9
+        if window_start is None or window_end is None or today < window_start or today > window_end:
+            errors.append(("registration is closed outside the transfer window", None))
+
+    return errors
