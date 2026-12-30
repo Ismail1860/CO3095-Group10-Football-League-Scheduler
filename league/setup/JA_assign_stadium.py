@@ -63,3 +63,4 @@ def assign_stadium(
     stadium.tenants.append(team)
     team.stadium = stadium
     return errors
+""

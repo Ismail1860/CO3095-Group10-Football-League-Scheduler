@@ -2,7 +2,6 @@
 # Tool(s): pytest, coverage.py (path conditions solved by hand)
 # Owner: Ismail Mahomed
 # Function under test: record_result (Ismail-1)
-# Tree and path conditions: docs/symbolic/im248/IM_record_result.md
 #
 # Symbols: M match, H home goals, A away goals, D match date, T today,
 #          S status, X existing result, O override, R reason

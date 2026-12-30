@@ -83,3 +83,5 @@ def test_change_logged():
     league = League()
     edit_league_setting(league, "format", "double", TODAY, [])
     assert league.log == [(TODAY, "format", "single", "double")]
+
+    ""
