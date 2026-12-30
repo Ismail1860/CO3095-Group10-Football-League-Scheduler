@@ -1,33 +1,27 @@
 import unittest
 from datetime import date
 
+from league.models import League, Team, Match, LogEntry
 from league.setup.JA_change_team_status import change_team_status
 
 
-class Team:
-    def __init__(self, name, status):
-        self.name = name
-        self.status = status
-        self.suspension_end = None
+def add_match(league, match_id, home, away, day):
+    match = Match(match_id, 1, home, away)
+    match.match_date = day
+    league.matches.append(match)
 
 
-class Match:
-    def __init__(self, id, home, away, day):
-        self.id = id
-        self.home = home
-        self.away = away
-        self.date = day
-
-
-class League:
-
-    def __init__(self, status):
-        self.teams = [Team("A", status), Team("B", "ACTIVE"), Team("C", "ACTIVE")]
-        self.fixtures = [Match("M1", self.teams[0], self.teams[1], date(2026, 9, 10)),
-                         Match("M2", self.teams[1], self.teams[0], date(2026, 9, 20)),
-                         Match("M3", self.teams[1], self.teams[2], date(2026, 9, 25))]
-        self.start_date = date(2026, 8, 1)
-        self.log = []
+def make_league(status):
+    league = League("Sunday", 4, "single", date(2026, 8, 1), date(2027, 5, 1), 3, 1, 0)
+    first = Team("A", "A", "AAA")
+    first.status = status
+    league.teams.append(first)
+    league.teams.append(Team("B", "B", "BBB"))
+    league.teams.append(Team("C", "C", "CCC"))
+    add_match(league, "M1", "A", "B", date(2026, 9, 10))
+    add_match(league, "M2", "B", "A", date(2026, 9, 20))
+    add_match(league, "M3", "B", "C", date(2026, 9, 25))
+    return league
 
 
 TODAY = date(2026, 9, 1)
@@ -35,7 +29,7 @@ LATER = date(2026, 10, 1)
 
 
 def suspended_until(day):
-    league = League("SUSPENDED")
+    league = make_league("SUSPENDED")
     league.teams[0].suspension_end = day
     return league
 
@@ -48,14 +42,14 @@ def run(league, new_status, reason, end, today, confirmed, override):
 class TestChangeTeamStatusBranch(unittest.TestCase):
 
     def testTeamNoneTrue(self):
-        affected, errors = change_team_status(League("ACTIVE"), None, "ACTIVE", None, None, TODAY, False, False)
+        affected, errors = change_team_status(make_league("ACTIVE"), None, "ACTIVE", None, None, TODAY, False, False)
         self.assertEqual(errors, ["team not found"])
 
     def testUnknownTrue(self):
-        self.assertIn("unknown status: BANNED", run(League("ACTIVE"), "BANNED", "x", LATER, TODAY, False, False)[1])
+        self.assertIn("unknown status: BANNED", run(make_league("ACTIVE"), "BANNED", "x", LATER, TODAY, False, False)[1])
 
     def testFromWithdrawnTrue(self):
-        self.assertEqual(run(League("WITHDRAWN"), "ACTIVE", "x", None, TODAY, False, False)[1],
+        self.assertEqual(run(make_league("WITHDRAWN"), "ACTIVE", "x", None, TODAY, False, False)[1],
                          ["a withdrawn team cannot change status"])
 
     def testSameTrue(self):
@@ -63,11 +57,11 @@ class TestChangeTeamStatusBranch(unittest.TestCase):
                          ["team already has this status"])
 
     def testSuspendBothTrue(self):
-        self.assertEqual(run(League("ACTIVE"), "SUSPENDED", "  ", TODAY, TODAY, False, False)[1],
+        self.assertEqual(run(make_league("ACTIVE"), "SUSPENDED", "  ", TODAY, TODAY, False, False)[1],
                          ["a reason is needed to suspend a team", "suspension end date must be after today"])
 
     def testSuspendBothFalse(self):
-        self.assertEqual(run(League("ACTIVE"), "SUSPENDED", "fighting", LATER, TODAY, False, False)[1], [])
+        self.assertEqual(run(make_league("ACTIVE"), "SUSPENDED", "fighting", LATER, TODAY, False, False)[1], [])
 
     def testEarlyNoOverride(self):
         self.assertEqual(run(suspended_until(LATER), "ACTIVE", None, None, TODAY, False, False)[1],
@@ -80,21 +74,21 @@ class TestChangeTeamStatusBranch(unittest.TestCase):
         self.assertEqual(run(suspended_until(date(2026, 8, 20)), "ACTIVE", None, None, TODAY, False, False)[1], [])
 
     def testWithdrawNotConfirmedTrue(self):
-        self.assertEqual(run(League("ACTIVE"), "WITHDRAWN", "x", None, TODAY, False, False)[1],
+        self.assertEqual(run(make_league("ACTIVE"), "WITHDRAWN", "x", None, TODAY, False, False)[1],
                          ["withdrawal must be confirmed by an administrator"])
 
     def testFixtureBranches(self):
-        affected, errors = run(League("ACTIVE"), "WITHDRAWN", "x", None, date(2026, 9, 10), True, False)
+        affected, errors = run(make_league("ACTIVE"), "WITHDRAWN", "x", None, date(2026, 9, 10), True, False)
         self.assertEqual(affected, ["M2"])
 
 
     def testRemoveTrue(self):
-        league = League("ACTIVE")
+        league = make_league("ACTIVE")
         run(league, "WITHDRAWN", "x", None, date(2026, 7, 1), True, False)
         self.assertEqual(len(league.teams), 2)
 
     def testWithdrawInSeason(self):
-        league = League("ACTIVE")
+        league = make_league("ACTIVE")
         run(league, "WITHDRAWN", "x", None, TODAY, True, False)
         self.assertEqual((league.teams[0].status, len(league.teams)), ("WITHDRAWN", 3))
 
