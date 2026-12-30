@@ -3,7 +3,7 @@ League:
   Exists.
   Does not exist.                     [error]
 
-# Input league.fixtures
+# Input league.matches
 Fixtures:
   None.
   Exist.                              [error]
