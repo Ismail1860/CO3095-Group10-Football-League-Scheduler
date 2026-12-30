@@ -34,7 +34,7 @@ FIXTURES_MENU = [
 CONSTRAINTS_MENU = [
     ("Check a venue for clashes (Anay-1)", anay.venue_clash_action),
     ("Check rest days (Anay-2)", anay.rest_days_action),
-    ("Check a TV slot (Anay-3)", anay.tv_slot_action),
+    ("Move a match to a TV slot (Anay-3)", anay.tv_slot_action),
     ("Postpone a match (Anay-4)", anay.postpone_action),
     ("Find the next free date (Anay-5)", anay.next_date_action),
     ("Reschedule a match (Anay-6)", anay.not_implemented),
@@ -83,7 +83,7 @@ def read_number(count):
         choice = read_line("Choose an option: ")
         if choice is None:
             return None
-        if choice.isdigit() and int(choice) <= count:
+        if choice.isascii() and choice.isdigit() and int(choice) <= count:
             return int(choice)
         print("Please enter one of the numbers shown.")
 

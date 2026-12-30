@@ -6,7 +6,7 @@ crashing.
 """
 
 from datetime import date, datetime, time
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from league.models import League
 
@@ -16,7 +16,6 @@ class Session:
 
     def __init__(self):
         self.league: Optional[League] = None
-        self.postponed_counts: Dict[str, int] = {}
 
 
 def read_line(prompt):
@@ -105,7 +104,7 @@ def choose(prompt, items, label):
         answer = read_line(prompt)
         if answer is None:
             return None
-        if answer.isdigit() and 1 <= int(answer) <= len(items):
+        if answer.isascii() and answer.isdigit() and 1 <= int(answer) <= len(items):
             return items[int(answer) - 1]
         print("Please enter one of the numbers shown.")
 

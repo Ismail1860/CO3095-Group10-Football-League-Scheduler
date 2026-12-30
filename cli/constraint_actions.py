@@ -79,14 +79,26 @@ def rest_days_action(session):
         print_messages(result.messages)
 
 
+def postponed_counts(league):
+    """Team ID -> matches of that team currently postponed (for Anay-4)."""
+    counts = {}
+    for match in league.matches:
+        if match.status == MatchStatus.POSTPONED:
+            for team_id in (match.home_team_id, match.away_team_id):
+                counts[team_id] = counts.get(team_id, 0) + 1
+    return counts
+
+
 def tv_slot_action(session):
-    """Anay-3: can this match be moved for TV?"""
+    """Anay-3: move a match to a TV slot if the broadcast rules allow it."""
     if not needs_league(session):
         return
     league = session.league
-    match = choose_match(league)
+    unplayed = [m for m in league.matches if m.status == MatchStatus.SCHEDULED]
+    match = choose_match(league, unplayed)
     if match is None:
         return
+    before = (match.match_date, match.kickoff)
     when = ask_date("TV date YYYY-MM-DD: ")
     kickoff = ask_time("TV kick-off HH:MM: ")
     agree = ask_yes_no("Do both clubs agree to short notice? (y/n): ")
@@ -98,6 +110,9 @@ def tv_slot_action(session):
                               league.max_tv_picks, league.min_tv_picks,
                               rounds_left, league.matches, team_ids(league),
                               league.cup_rounds))
+    if (match.match_date, match.kickoff) != before:
+        print(f"Match moved to {match.match_date.isoformat()} "
+              f"{match.kickoff.strftime('%H:%M')} for TV.")
 
 
 def postpone_action(session):
@@ -115,12 +130,10 @@ def postpone_action(session):
     if note is None:
         return
     errors, flagged = postpone_match(match, reason, note or None, ADMIN,
-                                     prompts.today(), session.postponed_counts)
+                                     prompts.today(), postponed_counts(league))
     if errors:
         print_messages(errors)
         return
-    for team_id in (match.home_team_id, match.away_team_id):
-        session.postponed_counts[team_id] = session.postponed_counts.get(team_id, 0) + 1
     print("Match postponed.")
     if flagged:
         print("A team has had several postponements, so this is flagged for review.")

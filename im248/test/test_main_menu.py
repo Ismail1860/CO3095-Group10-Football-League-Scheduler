@@ -285,7 +285,7 @@ def test_rest_days_prints_both_teams(monkeypatch, capsys):
 
 def test_tv_slot_prints_status(monkeypatch, capsys):
     monkeypatch.setattr(prompts, "today", lambda: date(2026, 12, 30))
-    feed(monkeypatch, ["28", "2027-01-09", "12:30", "n"])
+    feed(monkeypatch, ["7", "2027-01-09", "12:30", "n"])   # 7th unplayed = M028
     constraint_actions.tv_slot_action(demo_session())
     out = capsys.readouterr().out
     assert any(s in out for s in (CheckStatus.ALLOWED, CheckStatus.REJECTED))
@@ -298,7 +298,7 @@ def test_postpone_then_find_next_date(monkeypatch, capsys):
     constraint_actions.postpone_action(session)
     match = session.league.matches[27]
     assert match.status == MatchStatus.POSTPONED
-    assert session.postponed_counts[match.home_team_id] == 1
+    assert constraint_actions.postponed_counts(session.league)[match.home_team_id] == 1
     assert "Match postponed." in capsys.readouterr().out
     feed(monkeypatch, ["1", "2027-01-31", ""])  # only postponed match, deadline
     constraint_actions.next_date_action(session)
@@ -392,3 +392,51 @@ def test_anay_6_to_9_say_not_implemented():
     constraints = dict(main.MAIN_MENU)["Constraints & rescheduling"]
     for label, action in constraints[5:]:
         assert action is constraint_actions.not_implemented
+
+
+# ---------- fixes from review ----------
+
+def test_tv_slot_only_offers_unplayed_matches(monkeypatch, capsys):
+    session = demo_session()
+    monkeypatch.setattr(prompts, "today", lambda: date(2026, 12, 30))
+    feed(monkeypatch, ["1", "2027-01-12", "19:45", "y"])
+    constraint_actions.tv_slot_action(session)
+    played = session.league.matches[0]
+    assert played.match_date == date(2026, 11, 7)      # played match not moved
+    out = capsys.readouterr().out
+    assert "M001" not in out                           # not even offered
+
+
+def test_tv_slot_says_when_match_is_moved(monkeypatch, capsys):
+    session = demo_session()
+    monkeypatch.setattr(prompts, "today", lambda: date(2026, 12, 30))
+    feed(monkeypatch, ["1", "2027-02-20", "19:45", "y"])  # first unplayed: M022
+    constraint_actions.tv_slot_action(session)
+    out = capsys.readouterr().out
+    match = session.league.matches[21]
+    if match.match_date == date(2027, 2, 20):
+        assert "Match moved to 2027-02-20 19:45 for TV." in out
+    else:
+        assert "Match moved" not in out
+
+
+def test_main_rejects_unicode_digit(monkeypatch, capsys):
+    feed(monkeypatch, ["\u00b2", "0"])
+    main.main()
+    assert "Please enter one of the numbers shown." in capsys.readouterr().out
+
+
+def test_choose_rejects_unicode_digit(monkeypatch, capsys):
+    feed(monkeypatch, ["\u00b2", "1"])
+    assert prompts.choose("Pick: ", ["a"], str) == "a"
+
+
+def test_postpone_counts_come_from_the_league(monkeypatch):
+    session = demo_session()
+    monkeypatch.setattr(prompts, "today", lambda: date(2026, 12, 30))
+    for match in session.league.matches[21:24]:          # round 8 postponed
+        match.status = MatchStatus.POSTPONED
+    counts = constraint_actions.postponed_counts(session.league)
+    assert sum(counts.values()) == 6
+    session.league = make_demo_league()                   # new league
+    assert constraint_actions.postponed_counts(session.league) == {}
