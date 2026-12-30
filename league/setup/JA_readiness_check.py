@@ -23,7 +23,7 @@ def check_readiness(
 
         other_ids = []
         for other in league.teams:
-            if other != team:
+            if other.team_id != team.team_id:
                 for player in other.players:
                     other_ids.append(player.id)
         squad_errors = validate_squad(team, team.players, other_ids,
