@@ -1,4 +1,3 @@
-
 from datetime import date
 from typing import List, Optional, Tuple
 
@@ -16,7 +15,6 @@ def create_league(
     loss_pts: int,
     existing_names: List[str],
 ) -> Tuple[Optional[League], List[str]]:
-
     errors = []
     team_count_min = 4
     team_count_max = 24
@@ -33,6 +31,7 @@ def create_league(
 
     if fmt != "single" and fmt != "double":
         errors.append("fmt must be single or double")
+
 
     if end_date <= start_date:
         errors.append("start date must be before end date")

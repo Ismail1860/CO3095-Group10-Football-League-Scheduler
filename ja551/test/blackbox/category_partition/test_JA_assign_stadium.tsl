@@ -1,0 +1,43 @@
+
+# Input stadium
+Stadium:
+  Exists.
+  Does not exist.                     [error]
+
+# Input team
+Team:
+  Exists.
+  Does not exist.                     [error]
+
+# Input league.fixtures, force
+Fixtures:
+  None generated.
+  Generated, change forced.
+  Generated, not forced.              [error]
+
+# Input team.stadium
+Current stadium:
+  None or a different one.
+  The same stadium.                   [error]
+
+# Input stadium.capacity, league.min_capacity
+Capacity:
+  At least the league minimum.
+  Below the league minimum.           [error]
+
+# Input stadium.unavailable_dates
+Unavailable days in the season:
+  25% or less.
+  More than 25%.                      [error]
+
+# Input stadium.tenants
+Tenants:
+  None.
+  One active team.
+  One withdrawn team.                 [error]
+  Two teams.                          [error]
+
+# Input team.stadium (moving from an old ground)
+Old stadium:
+  None.
+  Has one..
