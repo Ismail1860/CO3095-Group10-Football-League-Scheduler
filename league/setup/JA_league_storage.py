@@ -1,5 +1,3 @@
-
-
 import json
 from datetime import date
 from typing import List, Optional, Tuple
@@ -7,9 +5,7 @@ from typing import List, Optional, Tuple
 from league.models import League
 
 
-def load_league(
-    path: str,
-) -> Tuple[Optional[League], List[str]]:
+def load_league(path: str) -> Tuple[Optional[League], List[str]]:
     errors = []
     current_version = 2
 
@@ -28,7 +24,7 @@ def load_league(
     except ValueError:
         return (None, ["file is not valid JSON"])
 
-    for section in ["version", "league", "teams", "fixtures", "results"]:  # AC4
+    for section in ["version", "league", "teams", "fixtures", "results"]:
         if section not in data:
             return (None, ["missing section: " + section])
 
@@ -60,7 +56,6 @@ def load_league(
 
     if len(errors) > 0:
         return (None, errors)
-
     info = data["league"]
     start = info["start_date"].split("-")
     end = info["end_date"].split("-")
@@ -71,15 +66,42 @@ def load_league(
     return (league, [])
 
 
-def save_league(
-    league: League,
-    path: str,
-) -> List[str]:
+def save_league(league, path):
     temp_path = path + ".tmp"
+
+    info = {
+        "name": league.name,
+        "team_count": league.team_count,
+        "start_date": str(league.start_date),
+        "end_date": str(league.end_date),
+        "fmt": league.fmt,
+        "win_pts": league.win_pts,
+        "draw_pts": league.draw_pts,
+        "loss_pts": league.loss_pts,
+    }
+
+    teams = []
+    for team in league.teams:
+        teams.append({"id": team.team_id})
+
+    fixtures = []
+    results = []
+    for match in league.fixtures:
+        fixtures.append({"id": match.match_id, "home": match.home_team_id, "away": match.away_team_id})
+        if match.result is not None:
+            results.append({"fixture": match.match_id})
+
+    data = {
+        "version": 2,
+        "league": info,
+        "teams": teams,
+        "fixtures": fixtures,
+        "results": results,
+    }
 
     try:
         f = open(temp_path, "w")
-        f.write(json.dumps(league.to_dict()))
+        f.write(json.dumps(data))
         f.close()
     except OSError:
         return ["could not save the league"]

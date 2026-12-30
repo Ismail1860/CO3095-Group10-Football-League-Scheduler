@@ -1,0 +1,26 @@
+# Input team
+Team:
+  Exists and active.
+  Does not exist.                     [error]
+  Already withdrawn.                  [error]
+
+# Input today, league.start_date, league.end_date
+Date:
+  During the season.                  [property During]
+  Before the season starts.           [single]
+  After the season ends.              [error]
+
+# Input league.fixtures
+Matches played:
+  Less than half.                     [if During]
+  Half or more.                       [if During]
+
+# Input team.ground_share_partner
+Ground share:
+  No partner.                         [if During]
+  Has a partner.                      [if During]
+
+# Input league.teams
+Active teams left:
+  4 or more.                          [if During]
+  3 or fewer.                         [if During]

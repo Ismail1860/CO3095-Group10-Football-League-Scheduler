@@ -1,0 +1,40 @@
+# Jose-1: create_league
+
+# Input name, existing_names
+League name:
+  New name.
+  Empty.                              [error]
+  Already used by another league.     [error]
+
+# Input team_count
+Team count:
+  Between the minimum and maximum.
+  Less than the minimum.              [error]
+  More than the maximum.              [error]
+
+# Input fmt
+Format:
+  single.
+  double.
+  Anything else.                      [error]
+
+# Input start_date, end_date
+Season dates:
+  Start before end.
+  Start on or after end.              [error]
+
+# Input start_date, end_date, team_count, fmt
+Season length:
+  Long enough for all fixtures.
+  Too short.                          [error]
+
+# Input win_pts, draw_pts
+Win points:
+  More than draw points.
+  Equal to or less than draw points.  [error]
+
+# Input loss_pts, draw_pts
+Loss points:
+  0.
+  More than 0 but less than draw.
+  Equal to or more than draw.         [error]

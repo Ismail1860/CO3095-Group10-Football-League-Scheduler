@@ -8,7 +8,6 @@ def check_readiness(
     league: League,
     today: date,
 ) -> CheckResult:
-
     failures = []
     warnings = []
     active_count = 0
@@ -26,7 +25,7 @@ def check_readiness(
             if other != team:
                 for player in other.players:
                     other_ids.append(player.id)
-        squad_errors = validate_squad(team, team.players, other_ids,
+        squad_errors = validate_squad(team.players, team.id, other_ids,
                                       league.registration_deadline,
                                       league.window_start, league.window_end, today)
         if len(squad_errors) > 0:
