@@ -76,3 +76,5 @@ def test_valid_frames(count, fmt, loss):
     league, errors = make(team_count=count, fmt=fmt, loss_pts=loss)
     assert league is not None
     assert errors == []
+
+    ""
