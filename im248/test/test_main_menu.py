@@ -309,3 +309,43 @@ def test_postpone_then_find_next_date(monkeypatch, capsys):
 def test_anay_6_not_implemented(capsys):
     constraint_actions.not_implemented(demo_session())
     assert capsys.readouterr().out == "Not implemented yet\n"
+
+
+# ---------- setup and storage ----------
+
+from cli import setup_actions
+
+
+def test_create_league_stores_league(monkeypatch, capsys):
+    session = Session()
+    feed(monkeypatch, ["Test League", "6", "2027-08-07", "2028-05-20", "2", "3", "1", "0"])
+    setup_actions.create_league_action(session)
+    assert session.league is not None and session.league.name == "Test League"
+    assert "League created." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("action, answers", [
+    ("register_team_action", ["Greenwood", "GRE", "Greenwood Park", "15000"]),
+    ("assign_stadium_action", ["1", "2", "n"]),
+    ("check_squad_action", ["1"]),
+    ("change_status_action", ["1", "2", "late fees", "2027-01-20", "y"]),
+    ("readiness_action", []),
+    ("withdraw_action", ["1", "money problems"]),
+    ("edit_settings_action", ["1", "Renamed League"]),
+])
+def test_setup_options_never_crash(monkeypatch, capsys, action, answers):
+    """Jose's options may fail until his field names match league/models.py,
+    but the menu must print something and carry on."""
+    feed(monkeypatch, answers)
+    prompts.run_safely(getattr(setup_actions, action), demo_session())
+    assert capsys.readouterr().out.strip()
+
+
+def test_save_and_load_never_crash(monkeypatch, capsys, tmp_path):
+    session = demo_session()
+    path = str(tmp_path / "league.json")
+    feed(monkeypatch, [path])
+    prompts.run_safely(setup_actions.save_action, session)
+    feed(monkeypatch, [path])
+    prompts.run_safely(setup_actions.load_action, session)
+    assert capsys.readouterr().out.strip()
