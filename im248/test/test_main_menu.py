@@ -349,3 +349,46 @@ def test_save_and_load_never_crash(monkeypatch, capsys, tmp_path):
     feed(monkeypatch, [path])
     prompts.run_safely(setup_actions.load_action, session)
     assert capsys.readouterr().out.strip()
+
+
+# ---------- main menu ----------
+
+import main
+
+
+def test_main_quits_on_eof(monkeypatch, capsys):
+    feed(monkeypatch, [])
+    main.main()
+    assert "Goodbye." in capsys.readouterr().out
+
+
+def test_main_demo_then_table(monkeypatch, capsys):
+    feed(monkeypatch, ["6", "4", "2", "0", "0"])
+    main.main()
+    out = capsys.readouterr().out
+    assert "Demo league loaded: 6 teams, 30 matches." in out
+    assert "Ashford" in out and "Goodbye." in out
+
+
+def test_main_option_without_league(monkeypatch, capsys):
+    feed(monkeypatch, ["4", "2", "0", "0"])
+    main.main()
+    assert "Load or create a league first." in capsys.readouterr().out
+
+
+def test_main_rejects_bad_choice(monkeypatch, capsys):
+    feed(monkeypatch, ["9", "abc", "0"])
+    main.main()
+    assert capsys.readouterr().out.count("Please enter one of the numbers shown.") == 2
+
+
+def test_every_option_is_callable():
+    for title, options in main.MAIN_MENU:
+        for label, action in options:
+            assert isinstance(label, str) and callable(action)
+
+
+def test_anay_6_to_9_say_not_implemented():
+    constraints = dict(main.MAIN_MENU)["Constraints & rescheduling"]
+    for label, action in constraints[5:]:
+        assert action is constraint_actions.not_implemented

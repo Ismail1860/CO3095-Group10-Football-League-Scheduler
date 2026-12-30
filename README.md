@@ -66,6 +66,11 @@ Choose options by typing their number and pressing Enter; `0` goes back or
 quits. Alternatively, right-click `main.py` in PyCharm and choose
 **Run 'main'**.
 
+To try the menu straight away, choose **6. Load demo league** on the main
+menu. It loads six teams with their grounds and a full fixture list, with
+scores for the first seven rounds, so results, the table, form, the season
+report and the scheduling checks can all be used without setting anything up.
+
 ## 5. Run the tests for each technique separately
 
 Each team member has their own test package named after their student ID, with
