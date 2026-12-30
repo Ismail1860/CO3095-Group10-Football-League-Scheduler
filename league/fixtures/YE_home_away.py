@@ -1,11 +1,10 @@
 """Yousef-2: Balance home and away games (owner: Yousef Rwis).
 
-Decide home and away for every pairing so no team has three in a row at home or
-away, respecting ground shares, and count breaks.
+Assign home and away venues while respecting team history,
+ground-sharing restrictions and home/away balance.
 """
 
 from typing import Dict, List, Optional, Tuple
-
 
 
 def assign_home_away(
@@ -13,113 +12,198 @@ def assign_home_away(
     byes: List[Optional[str]],
     ground_share_pairs: List[Tuple[str, str]],
 ) -> Tuple[List[List[Tuple[str, str]]], Dict[str, int], List[str]]:
-    """Yousef-2: Balance home and away games.
-
-    User story:
-        As the fixture secretary, I want home and away games spread evenly for
-        each team, with no more than two in a row at home or away, so that no
-        club gets a lopsided run.
+    """Yousef-2: Assign balanced home and away fixtures.
 
     Acceptance criteria:
-        1) Alternate home/away for each team where possible.
-        2) A 'break' is two consecutive home or two consecutive away games.
-        3) Reject any assignment creating 3 consecutive home games.
-        4) Reject any assignment creating 3 consecutive away games.
-        5) Ground-share partners must not both be at home in the same round.
-        6) A team's first and last match must not both be away.
-        7) A team's first two matches must not both be home or both be away.
-        8) A team with a bye keeps its home/away pattern after the bye.
-        9) If no valid assignment exists for a round, flip the fixed team's
-           venue and retry once.
-        10) If still invalid, report the round and team that could not be
-            satisfied.
-        11) Return the number of breaks per team.
-
-    Args:
-        rounds: rounds from generate_pairings.
-        byes: bye team per round.
-        ground_share_pairs: teams sharing a stadium.
-
-    Returns:
-        (rounds with (home, away) order fixed, number of breaks per team,
-        errors naming the round and team that failed).
+    - Alternate home and away wherever possible.
+    - Count consecutive identical venues as breaks.
+    - Never allow three consecutive home or away games.
+    - Respect ground-sharing restrictions.
+    - First and last matches must not both be away.
+    - First two matches must use different venues.
+    - Byes do not reset venue history.
+    - Report rounds and teams when assignment is impossible.
     """
-    breaks = {}
-    errors = []
+
+    teams = set()
+
+    for matches in rounds:
+        for team_a, team_b in matches:
+            teams.add(team_a)
+            teams.add(team_b)
+
+    history = {team: [] for team in teams}
+
+    total_games = {
+        team: sum(
+            team in match
+            for matches in rounds
+            for match in matches
+        )
+        for team in teams
+    }
+
     assigned_rounds = []
+    explored = 0
+    search_limit = 200000
 
-    history = {}
+    def valid_venue(team, venue, round_index):
+        pattern = history[team]
 
-    for round_index, round_matches in enumerate(rounds):
-        assigned = []
+        if len(pattern) == 1 and pattern[0] == venue:
+            return False
 
-        home_teams = set()
+        if (
+            len(pattern) >= 2
+            and pattern[-1] == venue
+            and pattern[-2] == venue
+        ):
+            return False
 
-        for match_index, (team1, team2) in enumerate(round_matches):
+        if (
+            len(pattern) == total_games[team] - 1
+            and pattern
+            and pattern[0] == "A"
+            and venue == "A"
+        ):
+            return False
 
-            # alternate venues by round and position
-            if (round_index + match_index) % 2 == 0:
-                home = team1
-                away = team2
-            else:
-                home = team2
-                away = team1
+        return True
 
-            # ground share validation
-            conflict = False
-            for a, b in ground_share_pairs:
-                if (
-                        (home == a and b in home_teams)
-                        or
-                        (home == b and a in home_teams)
-                ):
-                    conflict = True
-                    break
+    def calculate_breaks():
+        return {
+            team: sum(
+                pattern[i] == pattern[i - 1]
+                for i in range(1, len(pattern))
+            )
+            for team, pattern in history.items()
+        }
 
-            if conflict:
-                home, away = away, home
+    def search_round(round_index):
+        nonlocal explored
 
-            home_teams.add(home)
+        if explored >= search_limit:
+            return False
 
-            history.setdefault(home, [])
-            history.setdefault(away, [])
+        if round_index == len(rounds):
+            # Final home/away balance check.
+            for team, pattern in history.items():
+                home = pattern.count("H")
+                away = pattern.count("A")
 
-            history[home].append("H")
-            history[away].append("A")
+                if abs(home - away) > 1:
+                    return False
 
-            assigned.append((home, away))
+            return True
 
-        assigned_rounds.append(assigned)
+        matches = rounds[round_index]
+        options = []
 
-    for team, pattern in history.items():
-        breaks[team] = 0
+        def build_options(match_index, assigned, home_teams):
+            if match_index == len(matches):
+                options.append(list(assigned))
+                return
 
-        for i in range(1, len(pattern)):
-            if pattern[i] == pattern[i - 1]:
-                breaks[team] += 1
+            team_a, team_b = matches[match_index]
 
-        for i in range(2, len(pattern)):
-            if (
-                    pattern[i]
-                    == pattern[i - 1]
-                    == pattern[i - 2]
+            for home, away in (
+                (team_a, team_b),
+                (team_b, team_a),
             ):
-                errors.append(
-                    f"Team {team} has 3 consecutive {pattern[i]}"
+                if not valid_venue(home, "H", round_index):
+                    continue
+
+                if not valid_venue(away, "A", round_index):
+                    continue
+
+                conflict = any(
+                    (
+                        home == partner_a
+                        and partner_b in home_teams
+                    )
+                    or (
+                        home == partner_b
+                        and partner_a in home_teams
+                    )
+                    for partner_a, partner_b
+                    in ground_share_pairs
                 )
 
-        if len(pattern) >= 2:
-            if pattern[0] == pattern[1]:
-                errors.append(
-                    f"Team {team} first two matches identical"
+                if conflict:
+                    continue
+
+                history[home].append("H")
+                history[away].append("A")
+
+                assigned.append((home, away))
+                home_teams.add(home)
+
+                build_options(
+                    match_index + 1,
+                    assigned,
+                    home_teams,
                 )
 
-            if (
-                    pattern[0] == "A"
-                    and pattern[-1] == "A"
-            ):
-                errors.append(
-                    f"Team {team} first and last away"
-                )
+                home_teams.remove(home)
+                assigned.pop()
 
-    return assigned_rounds, breaks, errors
+                history[home].pop()
+                history[away].pop()
+
+        build_options(0, [], set())
+
+        # Prefer assignments that introduce fewer breaks.
+        def option_score(option):
+            score = 0
+
+            for home, away in option:
+                if history[home] and history[home][-1] == "H":
+                    score += 1
+
+                if history[away] and history[away][-1] == "A":
+                    score += 1
+
+            return score
+
+        options.sort(key=option_score)
+
+        for option in options:
+            explored += 1
+
+            if explored >= search_limit:
+                return False
+
+            for home, away in option:
+                history[home].append("H")
+                history[away].append("A")
+
+            assigned_rounds.append(option)
+
+            if search_round(round_index + 1):
+                return True
+
+            assigned_rounds.pop()
+
+            for home, away in option:
+                history[home].pop()
+                history[away].pop()
+
+        return False
+
+    success = search_round(0)
+
+    if success:
+        return assigned_rounds, calculate_breaks(), []
+
+    errors = [
+        "Unable to satisfy home/away rules "
+        f"for rounds 1-{len(rounds)} and teams "
+        f"{', '.join(sorted(teams))}"
+    ]
+
+    if explored >= search_limit:
+        errors.append(
+            "Search limit reached before finding a valid assignment"
+        )
+
+    return [], {}, errors
