@@ -124,3 +124,98 @@ def test_demo_table_builds():
                          league.win_points, league.draw_points, league.loss_points)
     assert len(rows) == 6
     assert all(row.played == 7 for row in rows)
+
+
+# ---------- results & standings ----------
+
+from cli import result_actions
+from league.constants import ClinchStatus, DeductionStatus
+
+
+def demo_session():
+    session = Session()
+    session.league = make_demo_league()
+    return session
+
+
+def test_result_actions_need_a_league(capsys):
+    result_actions.show_table_action(Session())
+    assert "Load or create a league first." in capsys.readouterr().out
+
+
+def test_show_table_prints_all_teams(capsys):
+    result_actions.show_table_action(demo_session())
+    out = capsys.readouterr().out
+    for name in ("Ashford", "Barton", "Carlisle", "Dunmore", "Easton", "Fairfield"):
+        assert name in out
+    assert "PROMOTION" in out and "RELEGATION" in out
+
+
+def test_sorted_table_is_in_points_order():
+    rows = result_actions.sorted_table(make_demo_league())
+    points = [row.points for row in rows]
+    assert points == sorted(points, reverse=True)
+
+
+def test_record_result_saves(monkeypatch, capsys):
+    session = demo_session()
+    monkeypatch.setattr(prompts, "today", lambda: date(2027, 2, 1))
+    feed(monkeypatch, ["22", "2", "1"])   # M022 is the first round-8 match
+    result_actions.record_result_action(session)
+    match = session.league.matches[21]
+    assert (match.result.home_goals, match.result.away_goals) == (2, 1)
+    assert match.status == MatchStatus.PLAYED
+    assert "Result saved." in capsys.readouterr().out
+
+
+def test_record_result_future_match_shows_error(monkeypatch, capsys):
+    session = demo_session()
+    monkeypatch.setattr(prompts, "today", lambda: date(2026, 12, 30))
+    feed(monkeypatch, ["28", "1", "0"])   # M028 is on 2027-01-09
+    result_actions.record_result_action(session)
+    assert "future" in capsys.readouterr().out.lower()
+    assert session.league.matches[27].result is None
+
+
+def test_record_result_override_is_logged(monkeypatch, capsys):
+    session = demo_session()
+    monkeypatch.setattr(prompts, "today", lambda: date(2027, 2, 1))
+    feed(monkeypatch, ["1", "5", "0", "y", "typing error"])
+    result_actions.record_result_action(session)
+    assert session.league.matches[0].result.home_goals == 5
+    assert session.league.log[-1].source == "Ismail-1"
+    assert "Result saved." in capsys.readouterr().out
+
+
+def test_deduction_apply_and_reverse(monkeypatch, capsys):
+    session = demo_session()
+    feed(monkeypatch, ["1", "1", "3", "late registration", "n"])
+    result_actions.deduction_action(session)
+    assert session.league.deductions[0].points == 3
+    feed(monkeypatch, ["1", "2", "D001"])
+    result_actions.deduction_action(session)
+    assert session.league.deductions[0].status == DeductionStatus.REVERSED
+    out = capsys.readouterr().out
+    assert "D001 applied" in out and "D001 reversed" in out
+
+
+def test_form_prints_results(monkeypatch, capsys):
+    feed(monkeypatch, ["1", "", "3"])
+    result_actions.form_action(demo_session())
+    assert "Form:" in capsys.readouterr().out
+
+
+def test_clinched_prints_status(monkeypatch, capsys):
+    feed(monkeypatch, ["1", "1"])
+    result_actions.clinched_action(demo_session())
+    out = capsys.readouterr().out
+    assert any(status in out for status in ClinchStatus.ALL)
+
+
+def test_season_report_writes_file(monkeypatch, capsys, tmp_path):
+    path = tmp_path / "report.txt"
+    feed(monkeypatch, [str(path)])
+    result_actions.season_report_action(demo_session())
+    assert path.exists()
+    assert path.read_text().startswith("Season summary report")
+    assert "PROVISIONAL" in capsys.readouterr().out
