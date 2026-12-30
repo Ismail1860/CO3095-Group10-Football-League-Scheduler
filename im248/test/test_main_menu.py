@@ -258,3 +258,54 @@ def test_filter_unknown_team_shows_error(monkeypatch, capsys):
     fixture_actions.filter_fixtures_action(demo_session())
     out = capsys.readouterr().out
     assert "  - " in out and " v " not in out
+
+
+# ---------- constraints ----------
+
+from cli import constraint_actions
+from league.constants import CheckStatus
+
+
+def test_venue_clash_prints_status(monkeypatch, capsys):
+    feed(monkeypatch, ["22", "2026-12-26", "15:00"])
+    constraint_actions.venue_clash_action(demo_session())
+    out = capsys.readouterr().out
+    assert any(s in out for s in (CheckStatus.NO_CLASH, CheckStatus.WARNING, CheckStatus.CLASH))
+
+
+def test_rest_days_prints_both_teams(monkeypatch, capsys):
+    session = demo_session()
+    feed(monkeypatch, ["22", "2026-12-26", "15:00"])
+    constraint_actions.rest_days_action(session)
+    out = capsys.readouterr().out
+    match = session.league.matches[21]
+    names = {t.team_id: t.name for t in session.league.teams}
+    assert names[match.home_team_id] in out and names[match.away_team_id] in out
+
+
+def test_tv_slot_prints_status(monkeypatch, capsys):
+    monkeypatch.setattr(prompts, "today", lambda: date(2026, 12, 30))
+    feed(monkeypatch, ["28", "2027-01-09", "12:30", "n"])
+    constraint_actions.tv_slot_action(demo_session())
+    out = capsys.readouterr().out
+    assert any(s in out for s in (CheckStatus.ALLOWED, CheckStatus.REJECTED))
+
+
+def test_postpone_then_find_next_date(monkeypatch, capsys):
+    session = demo_session()
+    monkeypatch.setattr(prompts, "today", lambda: date(2026, 12, 30))
+    feed(monkeypatch, ["28", "1", ""])          # M028, weather, no note
+    constraint_actions.postpone_action(session)
+    match = session.league.matches[27]
+    assert match.status == MatchStatus.POSTPONED
+    assert session.postponed_counts[match.home_team_id] == 1
+    assert "Match postponed." in capsys.readouterr().out
+    feed(monkeypatch, ["1", "2027-01-31", ""])  # only postponed match, deadline
+    constraint_actions.next_date_action(session)
+    out = capsys.readouterr().out
+    assert "Earliest date" in out or "No date found" in out
+
+
+def test_anay_6_not_implemented(capsys):
+    constraint_actions.not_implemented(demo_session())
+    assert capsys.readouterr().out == "Not implemented yet\n"
