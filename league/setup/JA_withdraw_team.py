@@ -1,4 +1,3 @@
-
 from datetime import date
 from typing import Dict, List, Optional, Tuple
 
@@ -6,13 +5,7 @@ from league.constants import MatchStatus, ResultType, TeamStatus
 from league.models import League, Team, Result
 
 
-def withdraw_team(
-    league: League,
-    team: Optional[Team],
-    reason: str,
-    today: date,
-) -> Tuple[Dict[str, List[str]], List[str]]:
-
+def withdraw_team(league, team, reason, today):
     errors = []
     summary = {"expunged": [], "awarded": [], "cancelled": []}
     team_matches = []

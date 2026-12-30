@@ -10,7 +10,6 @@ def register_team(
     stadium_name: str,
     capacity: int,
 ) -> Tuple[Optional[Team], List[str], List[str]]:
-
     errors = []
     warnings = []
     letters = 3
@@ -18,7 +17,7 @@ def register_team(
     if league is None:
         return (None, ["league does not exist"], [])
 
-    if len(league.fixtures) > 0:  # AC2
+    if len(league.fixtures) > 0:
         errors.append("fixtures already exist")
 
     if len(league.teams) >= league.team_count:

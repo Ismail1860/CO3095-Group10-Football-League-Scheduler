@@ -1,0 +1,33 @@
+# Input league
+League:
+  Exists.
+  Does not exist.                     [error]
+
+# Input league.fixtures
+Fixtures:
+  None.
+  Exist.                              [error]
+
+# Input league.teams, league.team_count
+League space:
+  Space left.
+  Full.                               [error]
+
+# Input name
+Team name:
+  New name.
+  Already used.                       [error]
+
+# Input short_code
+Short code:
+  3 letters and new.
+  Not 3 letters.                      [error]
+  Already used.                       [error]
+
+# Input stadium_name, capacity
+Stadium:
+  New stadium.
+  Empty name.                         [error]
+  Capacity below minimum.             [error]
+  Existing and not used.              [single]
+  Existing and used by another team.  [single]

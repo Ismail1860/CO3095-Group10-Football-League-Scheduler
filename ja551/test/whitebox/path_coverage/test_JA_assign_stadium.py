@@ -43,6 +43,7 @@ def sharing_team(name):
     mate.partner = team
     return team, mate, old
 
+class TestAssignStadiumPath(unittest.TestCase):
 
 class TestAssignStadiumPath(unittest.TestCase):
 
