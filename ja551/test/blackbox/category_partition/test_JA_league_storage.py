@@ -11,8 +11,8 @@ FOLDER = tempfile.mkdtemp()
 def good():
     return {"version": 2,
             "league": {"name": "Sunday", "team_count": 2,
-                       "start_date": "2026-08-01", "end_date": "2027-05-01",
-                       "fmt": "single", "win_pts": 3, "draw_pts": 1, "loss_pts": 0},
+                       "season_start": "2026-08-01", "season_end": "2027-05-01",
+                       "fmt": "single", "win_points": 3, "draw_points": 1, "loss_points": 0},
             "teams": [{"id": "T1"}, {"id": "T2"}],
             "fixtures": [{"id": "M1", "home": "T1", "away": "T2"}],
             "results": [{"fixture": "M1"}]}
