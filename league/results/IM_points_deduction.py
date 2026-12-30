@@ -5,6 +5,7 @@ Apply a points deduction to a team, or reverse one after a successful appeal.
 
 from typing import List, Optional, Tuple
 
+from league.constants import MAX_DEDUCTION, DeductionAction, DeductionStatus
 from league.models import PointsDeduction, TableRow
 
 
@@ -49,5 +50,44 @@ def process_deduction(
     Returns:
         (the deduction ID applied or reversed, []) on success; (None, errors)
         on rejection. The caller then rebuilds the table (AC11).
+        Stops at the first rejection and leaves the list unchanged.
     """
-    raise NotImplementedError
+    if row is None:  # AC1
+        return None, ["The team is not in the league."]
+
+    if action == DeductionAction.APPLY:
+        if row.withdrawn:  # AC7
+            return None, ["A withdrawn team cannot be deducted points."]
+        if points < 1:  # AC2: 0, or a negative that would add points
+            return None, ["A deduction must be at least 1 point."]
+        if points > MAX_DEDUCTION:  # AC3
+            return None, [f"A deduction cannot be more than {MAX_DEDUCTION} "
+                          "points."]
+        if reason is None or not reason.strip():  # AC4
+            return None, ["A deduction needs a reason."]
+        # AC5-6 need no check: the total may start or go below zero.
+        status = DeductionStatus.ACTIVE
+        if suspended:  # AC8: recorded, but rebuild_table skips it
+            status = DeductionStatus.SUSPENDED
+        new_id = "D%03d" % (len(deductions) + 1)
+        deductions.append(
+            PointsDeduction(new_id, row.team_id, points, reason, status))
+        return new_id, []
+
+    if action == DeductionAction.REVERSE:
+        if deduction_id is None:  # AC9
+            return None, ["Reversing needs the original deduction ID."]
+        found = None
+        for existing in deductions:
+            if (existing.deduction_id == deduction_id
+                    and existing.team_id == row.team_id):
+                found = existing
+        if found is None:  # AC9
+            return None, [f"There is no deduction {deduction_id} for this "
+                          "team."]
+        if found.status == DeductionStatus.REVERSED:  # AC10
+            return None, [f"Deduction {deduction_id} is already reversed."]
+        found.status = DeductionStatus.REVERSED
+        return deduction_id, []
+
+    return None, [f"Unknown action '{action}': use apply or reverse."]
