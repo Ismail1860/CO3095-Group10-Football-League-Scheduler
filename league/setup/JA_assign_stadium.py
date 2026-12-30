@@ -1,4 +1,3 @@
-
 from typing import List, Optional
 
 from league.models import League, Team, Stadium
@@ -9,17 +8,14 @@ def assign_stadium(
     team: Optional[Team],
     stadium: Optional[Stadium],
     force: bool = False,
-
 ) -> List[str]:
     errors = []
-    max_tenant = 2
+    max_tenants = 2
 
     if stadium is None:
-        errors.append("Stadium does not exist")
-
+        errors.append("stadium does not exist")
     if team is None:
         errors.append("team does not exist")
-
     if len(errors) > 0:
         return errors
 
@@ -27,10 +23,11 @@ def assign_stadium(
         errors.append("existing fixtures generated, administrator should edit this")
 
     if team.stadium == stadium:
-        errors.append("Team stadium already assigned")
+        errors.append("team already uses this stadium")
 
     if stadium.capacity < league.min_capacity:
         errors.append("stadium capacity below minimum capacity")
+
 
     unavailable = 0
     for day in stadium.unavailable_dates:
@@ -40,8 +37,9 @@ def assign_stadium(
     if unavailable * 4 > season_days:
         errors.append("stadium is unavailable for more than 25% of the season")
 
+
     if len(stadium.tenants) > 0:
-        if len(stadium.tenants) >= max_tenant:
+        if len(stadium.tenants) >= max_tenants:
             errors.append("stadium already has 2 tenants")
         for tenant in stadium.tenants:
             if tenant.status == "WITHDRAWN":
@@ -49,6 +47,7 @@ def assign_stadium(
 
     if len(errors) > 0:
         return errors
+
 
     if team.stadium is not None:
         team.stadium.tenants.remove(team)
@@ -64,4 +63,3 @@ def assign_stadium(
     stadium.tenants.append(team)
     team.stadium = stadium
     return errors
-""
