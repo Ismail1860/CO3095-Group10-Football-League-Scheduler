@@ -156,7 +156,7 @@ def reschedule_match(
     if match.status == MatchStatus.POSTPONED:
         match.status = MatchStatus.SCHEDULED
 
-    #ac11 keep the old date in the match history, then move the match
+    #ac11 keep the old date in the systems history, then to move the match 
     if old_date is not None:
         match.date_history.append(old_date)
     match.match_date = new_date
