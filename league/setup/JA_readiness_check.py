@@ -3,12 +3,10 @@ from datetime import date
 from league.models import League, CheckResult
 from league.setup.JA_validate_squad import validate_squad
 
-
 def check_readiness(
     league: League,
     today: date,
 ) -> CheckResult:
-
     failures = []
     warnings = []
     active_count = 0
@@ -26,9 +24,9 @@ def check_readiness(
             if other.team_id != team.team_id:
                 for player in other.players:
                     other_ids.append(player.id)
-        squad_errors = validate_squad(team, team.players, other_ids,
+        squad_errors = validate_squad(team.players, team.team_id, other_ids,
                                       league.registration_deadline,
-                                      league.window_start, league.window_end, today)
+                                      league.transfer_window_start, league.transfer_window_end, today)
         if len(squad_errors) > 0:
             failures.append("squad is invalid")
 
@@ -41,8 +39,8 @@ def check_readiness(
     if len(league.fixtures) > 0:
         failures.append("fixtures already exist")
 
-    start = league.start_date
-    end = league.end_date
+    start = league.season_start
+    end = league.season_end
     if start is None or end is None or end <= start:
         failures.append("season dates are invalid")
     else:
@@ -60,7 +58,7 @@ def check_readiness(
                     if start <= day and day <= end:
                         warnings.append("stadium unavailable")
 
-    if len(league.derbies) == 0:
+    if len(league.derby_pairs) == 0:
         warnings.append("no derbies found")
 
     status = "READY"
