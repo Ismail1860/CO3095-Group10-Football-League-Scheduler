@@ -1,78 +1,86 @@
-from datetime import date, timedelta
+import unittest
+from datetime import date
 
-import pytest
-
-from league.setup.JA_create_league import create_league
-
-
-START = date(2026, 8, 1)
+from league.setup.JA_change_team_status import change_team_status
 
 
-def make(name="Sunday", team_count=10, weeks=40, fmt="single",
-         win_pts=3, draw_pts=2, loss_pts=0):
-    return create_league(name, team_count, START,
-                         START + timedelta(weeks=weeks), fmt,
-                         win_pts, draw_pts, loss_pts, ["Cup"])
+class Team:
+    def __init__(self, name, status):
+        self.name = name
+        self.status = status
+        self.suspension_end = None
 
 
-@pytest.mark.parametrize("name, expected", [
-    ("   ", ["name must not be empty"]),
-    ("Cup", ["name in use by another league"]),
-    ("Sunday", [])])
-def test_name_partition(name, expected):
-    league, errors = make(name=name)
-    assert errors == expected
+class Match:
+    def __init__(self, id, home, away, day):
+        self.id = id
+        self.home = home
+        self.away = away
+        self.date = day
 
 
-@pytest.mark.parametrize("count, expected", [
-    (3, ["there are less teams than the minimum"]),
-    (25, ["there are more teams than the maximum"]),
-    (10, []),
-    (9, [])])
-def test_team_count_partition(count, expected):
-    league, errors = make(team_count=count)
-    assert errors == expected
+class League:
+
+    def __init__(self, status):
+        self.teams = [Team("A", status), Team("B", "ACTIVE"), Team("C", "ACTIVE")]
+        self.fixtures = [Match("M1", self.teams[0], self.teams[1], date(2026, 9, 10)),
+                         Match("M2", self.teams[1], self.teams[0], date(2026, 9, 20)),
+                         Match("M3", self.teams[1], self.teams[2], date(2026, 9, 25))]
+        self.start_date = date(2026, 8, 1)
+        self.log = []
 
 
-@pytest.mark.parametrize("fmt, expected", [
-    ("single", []),
-    ("double", []),
-    ("triple", ["fmt must be single or double"])])
-def test_format_partition(fmt, expected):
-    league, errors = make(fmt=fmt)
-    assert errors == expected
+TODAY = date(2026, 9, 1)
+LATER = date(2026, 10, 1)
 
 
-@pytest.mark.parametrize("weeks, expected", [
-    (-1, ["start date must be before end date"]),
-    (8, ["season is too short: needs at least 9 weeks"]),
-    (40, [])])
-def test_dates_partition(weeks, expected):
-    league, errors = make(weeks=weeks)
-    assert errors == expected
+def suspended_until(day):
+    league = League("SUSPENDED")
+    league.teams[0].suspension_end = day
+    return league
 
 
-@pytest.mark.parametrize("win, expected", [
-    (2, ["a win must be worth more than a draw"]),
-    (3, [])])
-def test_win_partition(win, expected):
-    league, errors = make(win_pts=win)
-    assert errors == expected
+def run(league, new_status, reason, end, today, confirmed, override):
+    return change_team_status(league, league.teams[0], new_status, reason, end, today,
+                              confirmed, override)
 
 
-@pytest.mark.parametrize("loss, expected", [
-    (0, []),
-    (1, []),
-    (2, ["a loss must be 0 or worth less than a draw"])])
-def test_loss_partition(loss, expected):
-    league, errors = make(loss_pts=loss)
-    assert errors == expected
+class TestChangeTeamStatusConcolic(unittest.TestCase):
+
+    def testRun1(self):
+        self.assertEqual(run(League("ACTIVE"), "SUSPENDED", "x", LATER, TODAY, False, False)[1], [])
+
+    def testRun2(self):
+        self.assertEqual(run(League("ACTIVE"), "WITHDRAWN", "x", None, TODAY, False, False)[1],
+                         ["withdrawal must be confirmed by an administrator"])
+    def testRun3(self):
+        league = League("ACTIVE")
+        run(league, "WITHDRAWN", "x", None, TODAY, True, False)
+        self.assertEqual(league.teams[0].status, "WITHDRAWN")
+
+    def testRun4(self):
+        league = League("ACTIVE")
+        run(league, "WITHDRAWN", "x", None, date(2026, 7, 1), True, False)
+        self.assertEqual(len(league.teams), 2)
+
+    def testRun5(self):
+        self.assertEqual(run(suspended_until(LATER), "ACTIVE", None, None, TODAY, False, False)[1],
+                         ["suspension has not ended yet"])
+
+    def testRun6(self):
+        self.assertEqual(run(suspended_until(LATER), "ACTIVE", None, None, TODAY, False, True)[1], [])
+
+    def testRun7(self):
+        self.assertEqual(run(League("WITHDRAWN"), "ACTIVE", "x", None, TODAY, False, False)[1],
+                         ["a withdrawn team cannot change status"])
+
+    def testRun8(self):
+        self.assertEqual(run(League("ACTIVE"), "OFF", "x", LATER, TODAY, False, False)[1], ["unknown status: OFF"])
+
+    def testRun9(self):
+        affected, errors = change_team_status(League("ACTIVE"), None, "ACTIVE", None, None, TODAY, False, False)
+        self.assertEqual(errors, ["team not found"])
 
 
-@pytest.mark.parametrize("count", [10, 9])
-@pytest.mark.parametrize("fmt", ["single", "double"])
-@pytest.mark.parametrize("loss", [0, 1])
-def test_valid_frames(count, fmt, loss):
-    league, errors = make(team_count=count, fmt=fmt, loss_pts=loss)
-    assert league is not None
-    assert errors == []
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,32 @@
+# Input path
+File:
+  Exists.
+  Not found.                          [error]
+  Empty.                              [error]
+  Not valid JSON.                     [error]
+
+# Input data sections
+Sections:
+  All present.
+  One missing.                        [error]
+
+# Input version
+Version:
+  Current.
+  Older.                              [single]
+  Newer.                              [error]
+
+# Input teams
+Team ids:
+  Unique.
+  Duplicate.                          [error]
+
+# Input fixtures
+Fixture teams:
+  Known.
+  Unknown.                            [error]
+
+# Input results
+Result fixtures:
+  Exist.
+  Missing.                            [error]
