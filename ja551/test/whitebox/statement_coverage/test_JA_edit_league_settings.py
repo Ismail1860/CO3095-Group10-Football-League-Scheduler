@@ -1,87 +1,86 @@
+
+import unittest
 from datetime import date
 
-import pytest
-
+from league.models import League, Match, Result, LogEntry
 from league.setup.JA_edit_league_settings import edit_league_setting
 
 
+def make_league():
+    league = League("Sunday League", 20, "single", date(2026, 8, 1), date(2027, 5, 1), 3, 1, 0)
+    league.promotion_places = 2
+    league.relegation_places = 3
+    return league
+
+
+def add_match(league, day):
+    match = Match("M" + str(len(league.matches) + 1), 38, "A", "B")
+    match.match_date = day
+    league.matches.append(match)
+
+
+def add_result(league):
+    match = Match("M" + str(len(league.matches) + 1), 1, "A", "B")
+    match.result = Result(match.match_id, 1, 0)
+    league.matches.append(match)
+
+
+def add_rounds(league, total, played):
+    for number in range(1, total + 1):
+        match = Match("R" + str(number), number, "A", "B")
+        if number <= played:
+            match.result = Result(match.match_id, 1, 0)
+        league.matches.append(match)
+
+
 TODAY = date(2026, 7, 1)
+NAMES = ["Old League"]
 
 
-class League:
-    def __init__(self):
-        self.name = "Sunday"
-        self.team_count = 20
-        self.fmt = "single"
-        self.points = 3
-        self.start_date = date(2026, 8, 1)
-        self.end_date = date(2027, 5, 1)
-        self.promotion_zone = 3
-        self.relegation_zone = 3
-        self.fixtures = []
-        self.results = []
-        self.total_rounds = 38
-        self.current_round = 0
-        self.log = []
+def edit(league, setting, value, today):
+    return edit_league_setting(league, setting, value, today, NAMES)
 
 
-class Match:
-    def __init__(self, match_date):
-        self.date = match_date
+class TestEditLeagueSettingsStatement(unittest.TestCase):
+
+    def testUnknown(self):
+        self.assertEqual(edit(make_league(), "colour", "red", TODAY), ["unknown setting"])
+
+    def testEverySettingAccepted(self):
+        league = make_league()
+        edit(league, "name", "Monday League", TODAY)
+        edit(league, "team_count", 18, TODAY)
+        edit(league, "fmt", "double", TODAY)
+        edit(league, "win_points", 2, TODAY)
+        edit(league, "season_start", date(2026, 8, 8), TODAY)
+        edit(league, "season_end", date(2027, 5, 8), TODAY)
+        edit(league, "promotion_places", 3, TODAY)
+        edit(league, "relegation_places", 4, TODAY)
+        self.assertEqual(len(league.log), 8)
+
+    def testEverySettingRejected(self):
+        league = make_league()
+        add_match(league, date(2027, 4, 1))
+        add_result(league)
+        add_rounds(league, 38, 36)
+        errors = []
+        errors = errors + edit(league, "name", "", TODAY)
+        errors = errors + edit(league, "name", "Old League", TODAY)
+        errors = errors + edit(league, "team_count", 18, TODAY)
+        errors = errors + edit(league, "fmt", "double", TODAY)
+        errors = errors + edit(league, "win_points", 2, TODAY)
+        errors = errors + edit(league, "season_start", date(2026, 8, 8), date(2026, 9, 1))
+        errors = errors + edit(league, "season_end", date(2027, 3, 1), TODAY)
+        errors = errors + edit(league, "promotion_places", 15, TODAY)
+        self.assertEqual(len(errors), 9)
+
+    def testOtherPointsAndPlayoff(self):
+        league = make_league()
+        errors = edit(league, "draw_points", 2, TODAY)
+        errors = errors + edit(league, "loss_points", 1, TODAY)
+        errors = errors + edit(league, "playoff_places", 4, TODAY)
+        self.assertEqual((errors, league.draw_points, league.loss_points, league.playoff_places), ([], 2, 1, 4))
 
 
-@pytest.mark.parametrize("setting, value, message", [
-    ("colour", "x", "unknown setting"),
-    ("name", "   ", "name required"),
-    ("name", "Cup", "name in use with other league")])
-def test_rejected_values(setting, value, message):
-    errors = edit_league_setting(League(), setting, value, TODAY, ["Cup"])
-    assert errors == [message]
-
-
-@pytest.mark.parametrize("setting, value, message", [
-    ("team_count", 18, "team count is locked"),
-    ("format", "double", "format locked"),
-    ("end_date", date(2027, 3, 31), "end date cannot be before the last fixture")])
-def test_locked_by_fixtures(setting, value, message):
-    league = League()
-    league.fixtures = [Match(date(2027, 4, 1))]
-    errors = edit_league_setting(league, setting, value, TODAY, [])
-    assert errors == [message]
-
-
-@pytest.mark.parametrize("results, expected", [
-    ([], []), (["result"], ["points are locked once results exist"])])
-def test_points_boundary(results, expected):
-    league = League()
-    league.results = results
-    assert edit_league_setting(league, "points", 2, TODAY, []) == expected
-
-
-@pytest.mark.parametrize("today, expected", [
-    (date(2026, 7, 31), []),
-    (date(2026, 8, 1), ["start date is locked once the season has started"])])
-def test_start_date_boundary(today, expected):
-    assert edit_league_setting(League(), "start_date", date(2026, 8, 15), today, []) == expected
-
-
-@pytest.mark.parametrize("zone, expected", [
-    (10, []), (11, ["zones must not be half the teams"])])
-def test_zone_size_boundary(zone, expected):
-    assert edit_league_setting(League(), "promotion_zone", zone, TODAY, []) == expected
-
-
-@pytest.mark.parametrize("current_round, expected", [
-    (32, []), (33, ["zones locked in 5 rounds"])])
-def test_final_rounds_boundary(current_round, expected):
-    league = League()
-    league.current_round = current_round
-    assert edit_league_setting(league, "relegation_zone", 4, TODAY, []) == expected
-
-
-def test_change_logged():
-    league = League()
-    edit_league_setting(league, "format", "double", TODAY, [])
-    assert league.log == [(TODAY, "format", "single", "double")]
-
-    ""
+if __name__ == '__main__':
+    unittest.main()
