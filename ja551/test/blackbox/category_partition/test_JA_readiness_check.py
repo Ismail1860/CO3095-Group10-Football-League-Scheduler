@@ -1,51 +1,40 @@
 import unittest
 from datetime import date
 
+from league.models import League, Team, Stadium, Player, Match
 from league.setup.JA_readiness_check import check_readiness
 
 
-class Player:
-    def __init__(self, player_id, shirt_number, position):
-        self.id = player_id
-        self.shirt_number = shirt_number
-        self.position = position
-        self.on_loan = False
-        self.date_of_birth = date(2000, 1, 1)
+def add_team(league, team_id):
+    team = Team(team_id, team_id, team_id)
+    stadium = Stadium("S" + team_id, "Ground " + team_id, 5000)
+    stadium.tenant_ids.append(team_id)
+    team.stadium_id = stadium.stadium_id
+    league.teams.append(team)
+    league.stadiums.append(stadium)
+    for number in range(1, 19):
+        player = Player(team_id + "P" + str(number), "Player", team_id, number, date(2000, 1, 1))
+        player.is_goalkeeper = number <= 2
+        league.players.append(player)
 
 
-class Stadium:
-    def __init__(self):
-        self.unavailable_dates = []
+def make_league(team_count):
+    league = League("Sunday", team_count, "single", date(2026, 8, 1), date(2027, 5, 1), 3, 1, 0)
+    league.derby_pairs = [("T0", "T1")]
+    league.registration_deadline = date(2026, 7, 20)
+    league.transfer_window_start = date(2026, 6, 1)
+    league.transfer_window_end = date(2026, 8, 31)
+    for number in range(team_count):
+        add_team(league, "T" + str(number))
+    return league
 
 
-class Team:
-    def __init__(self, name):
-        self.id = name
-        self.name = name
-        self.status = "ACTIVE"
-        self.stadium = Stadium()
-        self.partner = None
-        self.players = []
-        for number in range(1, 19):
-            position = "DF"
-            if number <= 2:
-                position = "GK"
-            self.players.append(Player(name + str(number), number, position))
-
-
-class League:
-    def __init__(self, team_count=4):
-        self.teams = []
-        for number in range(team_count):
-            self.teams.append(Team("T" + str(number)))
-        self.fixtures = []
-        self.derbies = ["T0 v T1"]
-        self.fmt = "single"
-        self.start_date = date(2026, 8, 1)
-        self.end_date = date(2027, 5, 1)
-        self.registration_deadline = date(2026, 7, 20)
-        self.window_start = date(2026, 6, 1)
-        self.window_end = date(2026, 8, 31)
+def squad(league, index):
+    players = []
+    for player in league.players:
+        if player.team_id == league.teams[index].team_id:
+            players.append(player)
+    return players
 
 
 TODAY = date(2026, 7, 1)
@@ -63,54 +52,54 @@ def messages(league):
 class TestReadinessCheckCategoryPartition(unittest.TestCase):
 
     def testFrame1(self):
-        self.assertEqual(status(League(3)), "NOT_READY")
+        self.assertEqual(status(make_league(3)), "NOT_READY")
 
 
     def testFrame2(self):
-        league = League()
-        league.teams[2].stadium = None
+        league = make_league(4)
+        league.teams[2].stadium_id = None
         self.assertIn("team is missing stadiums", messages(league))
 
     def testFrame3(self):
-        league = League()
-        league.teams[1].players[1].position = "DF"
+        league = make_league(4)
+        squad(league, 1)[1].is_goalkeeper = False
         self.assertIn("squad is invalid", messages(league))
 
     def testFrame4(self):
-        league = League()
-        league.fixtures = ["T2 v T3"]
+        league = make_league(4)
+        league.matches.append(Match("M1", 1, "T0", "T1"))
         self.assertIn("fixtures already exist", messages(league))
 
     def testFrame5(self):
-        league = League()
-        league.start_date = None
+        league = make_league(4)
+        league.season_start = None
         self.assertIn("season dates are invalid", messages(league))
 
     def testFrame6(self):
-        league = League()
-        league.end_date = date(2026, 8, 8)
+        league = make_league(4)
+        league.season_end = date(2026, 8, 8)
         self.assertIn("not enough weekends", messages(league))
 
     def testFrame7(self):
-        league = League()
-        league.teams[0].partner = league.teams[1]
+        league = make_league(4)
+        league.teams[0].ground_share_partner_id = league.teams[1].team_id
         self.assertEqual(status(league), "READY_WITH_WARNINGS")
 
     def testFrame8(self):
-        league = League()
-        league.derbies = []
+        league = make_league(4)
+        league.derby_pairs = []
         self.assertEqual(status(league), "READY_WITH_WARNINGS")
 
     def testFrame9(self):
-        league = League()
-        league.teams[3].stadium.unavailable_dates = [date(2026, 10, 3)]
+        league = make_league(4)
+        league.stadiums[3].unavailable_dates = [date(2026, 10, 3)]
         self.assertEqual(status(league), "READY_WITH_WARNINGS")
 
     def testFrame10(self):
-        self.assertEqual(status(League(6)), "READY")
+        self.assertEqual(status(make_league(6)), "READY")
 
     def testFrame11(self):
-        self.assertEqual(status(League(5)), "READY_WITH_WARNINGS")
+        self.assertEqual(status(make_league(5)), "READY_WITH_WARNINGS")
 
 
 if __name__ == '__main__':
