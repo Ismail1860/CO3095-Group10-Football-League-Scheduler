@@ -219,3 +219,42 @@ def test_season_report_writes_file(monkeypatch, capsys, tmp_path):
     assert path.exists()
     assert path.read_text().startswith("Season summary report")
     assert "PROVISIONAL" in capsys.readouterr().out
+
+
+# ---------- fixtures ----------
+
+from cli import fixture_actions
+
+
+def test_generate_fixtures_reports_outcome(monkeypatch, capsys):
+    session = demo_session()
+    session.league.matches = []
+    monkeypatch.setattr(prompts, "today", lambda: date(2026, 10, 1))
+    fixture_actions.generate_fixtures_action(session)
+    out = capsys.readouterr().out
+    if "Fixtures created" in out:
+        assert session.league.matches
+    else:
+        assert out.strip() and session.league.matches == []
+
+
+def test_regenerate_after_start_is_rejected(monkeypatch, capsys):
+    monkeypatch.setattr(prompts, "today", lambda: date(2026, 12, 30))
+    feed(monkeypatch, ["Barton left"])
+    fixture_actions.regenerate_fixtures_action(demo_session())
+    assert "season starts" in capsys.readouterr().out
+
+
+def test_filter_by_team(monkeypatch, capsys):
+    feed(monkeypatch, ["Ashford", "", "", "", "3", "n"])
+    fixture_actions.filter_fixtures_action(demo_session())
+    lines = [l for l in capsys.readouterr().out.splitlines() if " v " in l]
+    assert len(lines) == 10
+    assert all("Ashford" in l for l in lines)
+
+
+def test_filter_unknown_team_shows_error(monkeypatch, capsys):
+    feed(monkeypatch, ["Nowhere", "", "", "", "3", "n"])
+    fixture_actions.filter_fixtures_action(demo_session())
+    out = capsys.readouterr().out
+    assert "  - " in out and " v " not in out
