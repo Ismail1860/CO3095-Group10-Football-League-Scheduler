@@ -20,7 +20,6 @@ def change_team_status(
     confirmed: bool = False,
     override: bool = False,
 ) -> Tuple[List[str], List[str]]:
-
     errors = []
     affected = []
 

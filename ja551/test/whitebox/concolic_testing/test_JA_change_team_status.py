@@ -85,4 +85,20 @@ class TestChangeTeamStatusConcolic(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 
-    ""
+    def testRun6(self):
+        self.assertEqual(run(suspended_until(LATER), "ACTIVE", None, None, TODAY, False, True)[1], [])
+
+    def testRun7(self):
+        self.assertEqual(run(League("WITHDRAWN"), "ACTIVE", "x", None, TODAY, False, False)[1],
+                         ["a withdrawn team cannot change status"])
+
+    def testRun8(self):
+        self.assertEqual(run(League("ACTIVE"), "OFF", "x", LATER, TODAY, False, False)[1], ["unknown status: OFF"])
+
+    def testRun9(self):
+        affected, errors = change_team_status(League("ACTIVE"), None, "ACTIVE", None, None, TODAY, False, False)
+        self.assertEqual(errors, ["team not found"])
+
+
+if __name__ == '__main__':
+    unittest.main()

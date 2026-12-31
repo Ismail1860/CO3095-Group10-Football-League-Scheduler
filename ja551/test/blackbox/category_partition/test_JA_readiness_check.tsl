@@ -1,0 +1,45 @@
+# Input league.teams (status)
+Active teams:
+  4 or more, even.
+  4 or more, odd.
+  Fewer than 4.                       [error]
+
+# Input team.stadium
+Stadiums:
+  Every active team has one.
+  One missing.                        [error]
+
+# Input team.players (checked with Jose-4)
+Squads:
+  All valid.
+  One invalid.                        [error]
+
+# Input league.fixtures
+Fixtures:
+  None.
+  Already exist.                      [error]
+
+# Input league.start_date, league.end_date
+Season dates:
+  Valid.
+  Missing or end before start.        [error]
+
+# Input league.start_date, league.end_date, league.fmt
+Weekends:
+  Enough for every round.
+  Not enough.                         [error]
+
+# Input team.partner
+Ground shares:
+  None.
+  Some.                               [single]
+
+# Input league.derbies
+Derbies:
+  Some.
+  None.                               [single]
+
+# Input stadium.unavailable_dates
+Stadium unavailable in the season:
+  No.
+  Yes.                                [single]

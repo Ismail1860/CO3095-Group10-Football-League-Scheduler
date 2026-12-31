@@ -11,7 +11,6 @@ def edit_league_setting(
     today: date,
     existing_names: List[str],
 ) -> List[str]:
-
     errors = []
     old_value = None
     settings = ["name", "team_count", "format", "points",
@@ -86,5 +85,3 @@ def edit_league_setting(
         league.log.append((today, setting, old_value, value))
 
     return errors
-
-""

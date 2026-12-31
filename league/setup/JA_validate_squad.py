@@ -1,20 +1,5 @@
-
-from datetime import date
-from typing import List, Optional, Tuple
-
 from league.models import Player
-
-
-def validate_squad(
-    players: List[Player],
-    team_id: str,
-    other_team_player_ids: List[str],
-    registration_deadline: Optional[date],
-    window_start: Optional[date],
-    window_end: Optional[date],
-    today: date,
-) -> List[Tuple[str, Optional[str]]]:
-
+def validate_squad(players, team_id, other_team_player_ids, registration_deadline, window_start, window_end, today):
     errors = []
     goalkeepers = 0
     loans = 0
@@ -37,7 +22,7 @@ def validate_squad(
             errors.append(("shirt number currently used", player.id))
         shirts_seen.append(player.shirt_number)
 
-        if player.shirt_number < 1 or player.shirt_number > 99:  # AC6
+        if player.shirt_number < 1 or player.shirt_number > 99:
             errors.append(("shirt number must be around 1 to 99", player.id))
 
         age = today.year - player.date_of_birth.year
@@ -53,7 +38,7 @@ def validate_squad(
     if loans > 5:
         errors.append(("more than 5 loan players", None))
 
-    if registration_deadline is not None and today > registration_deadline:  # AC9
+    if registration_deadline is not None and today > registration_deadline:
         if window_start is None or window_end is None or today < window_start or today > window_end:
             errors.append(("registration is closed outside the transfer window", None))
 
