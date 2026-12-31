@@ -1,0 +1,40 @@
+# Input team
+Team:
+  Found.
+  Not found.                          [error]
+
+# Input team.status, new_status
+Change:
+  ACTIVE to SUSPENDED.                [property Suspend]
+  SUSPENDED to ACTIVE.                [property Reactivate]
+  ACTIVE to WITHDRAWN.                [property Withdraw]
+  SUSPENDED to WITHDRAWN.             [property Withdraw]
+  Unknown new status.                 [error]
+  Same status.                        [error]
+  From WITHDRAWN.                     [error]
+
+# Input reason
+Reason:
+  Given.                              [if Suspend]
+  Missing.                            [if Suspend] [error]
+
+# Input end_date, today
+End date:
+  After today.                        [if Suspend]
+  Today or earlier.                   [if Suspend] [error]
+
+# Input team.suspension_end, today, override
+Suspension ended:
+  Yes.                                [if Reactivate]
+  No, with override.                  [if Reactivate]
+  No, no override.                    [if Reactivate] [error]
+
+# Input confirmed
+Confirmation:
+  Confirmed.                          [if Withdraw]
+  Not confirmed.                      [if Withdraw] [error]
+
+# Input today, league.start_date
+Season:
+  Not started yet.                    [if Withdraw]
+  Started.                            [if Withdraw]
