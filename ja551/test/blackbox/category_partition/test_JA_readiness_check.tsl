@@ -14,17 +14,17 @@ Squads:
   All valid.
   One invalid.                        [error]
 
-# Input league.fixtures
+# Input league.matches
 Fixtures:
   None.
   Already exist.                      [error]
 
-# Input league.start_date, league.end_date
+# Input league.season_start, league.season_end
 Season dates:
   Valid.
   Missing or end before start.        [error]
 
-# Input league.start_date, league.end_date, league.fmt
+# Input league.season_start, league.season_end, league.fmt
 Weekends:
   Enough for every round.
   Not enough.                         [error]
@@ -34,7 +34,7 @@ Ground shares:
   None.
   Some.                               [single]
 
-# Input league.derbies
+# Input league.derby_pairs
 Derbies:
   Some.
   None.                               [single]

@@ -1,5 +1,6 @@
 from datetime import date
 
+from league.constants import CheckStatus, LeagueFormat, TeamStatus
 from league.models import League, CheckResult
 from league.setup.JA_validate_squad import validate_squad
 
@@ -13,58 +14,60 @@ def check_readiness(
     active_count = 0
 
     for team in league.teams:
-        if team.status == "ACTIVE":
+        if team.status == TeamStatus.ACTIVE:
             active_count = active_count + 1
-        if team.status == "ACTIVE" and team.stadium is None:
+        if team.status == TeamStatus.ACTIVE and team.stadium_id is None:
             failures.append("team is missing stadiums")
-        if team.partner is not None:
+        if team.ground_share_partner_id is not None:
             warnings.append("there are ground share pairs")
 
+        squad = []
         other_ids = []
-        for other in league.teams:
-            if other != team:
-                for player in other.players:
-                    other_ids.append(player.id)
-        squad_errors = validate_squad(team.players, team.id, other_ids,
+        for player in league.players:
+            if player.team_id == team.team_id:
+                squad.append(player)
+            else:
+                other_ids.append(player.player_id)
+        squad_errors = validate_squad(squad, team.team_id, other_ids,
                                       league.registration_deadline,
-                                      league.window_start, league.window_end, today)
+                                      league.transfer_window_start, league.transfer_window_end, today)
         if len(squad_errors) > 0:
             failures.append("squad is invalid")
 
     if active_count < 4:
         failures.append("there are less than 4 active teams")
-
     if active_count % 2 == 1:
         warnings.append("team is odd number")
 
-    if len(league.fixtures) > 0:
+    if len(league.matches) > 0:
         failures.append("fixtures already exist")
 
-    start = league.start_date
-    end = league.end_date
+    start = league.season_start
+    end = league.season_end
     if start is None or end is None or end <= start:
         failures.append("season dates are invalid")
     else:
         rounds = active_count - 1
         if active_count % 2 == 1:
             rounds = active_count
-        if league.fmt == "double":
+        if league.fmt == LeagueFormat.DOUBLE:
             rounds = rounds * 2
         if (end - start).days // 7 < rounds:
             failures.append("not enough weekends")
 
         for team in league.teams:
-            if team.stadium is not None:
-                for day in team.stadium.unavailable_dates:
-                    if start <= day and day <= end:
-                        warnings.append("stadium unavailable")
+            for ground in league.stadiums:
+                if ground.stadium_id == team.stadium_id:
+                    for day in ground.unavailable_dates:
+                        if start <= day and day <= end:
+                            warnings.append("stadium unavailable")
 
-    if len(league.derbies) == 0:
+    if len(league.derby_pairs) == 0:
         warnings.append("no derbies found")
 
-    status = "READY"
+    status = CheckStatus.READY
     if len(warnings) > 0:
-        status = "READY_WITH_WARNINGS"
+        status = CheckStatus.READY_WITH_WARNINGS
     if len(failures) > 0:
-        status = "NOT_READY"
+        status = CheckStatus.NOT_READY
     return CheckResult(status, failures + warnings)
