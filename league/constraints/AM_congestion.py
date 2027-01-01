@@ -4,11 +4,16 @@ Find a team's most congested rolling window of matches and warn when it exceeds
 the limit.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Dict, List, Optional, Tuple
 
+from league.constants import (
+    CONGESTION_FINAL_ROUNDS,
+    TRAVEL_MILES,
+    CheckStatus,
+    MatchStatus,
+)
 from league.models import Match, CupRound, CheckResult
-
 
 def check_congestion(
     team_id: str,
@@ -52,4 +57,110 @@ def check_congestion(
         (status OK, WARNING or CRITICAL with messages, worst window start,
         worst window end).
     """
-    raise NotImplementedError
+    #ac1 team will need to exist
+    if team_id not in team_ids:
+        return (CheckResult(CheckStatus.CRITICAL, ["Team " + team_id + " does not exist."]), None, None)
+
+    #ac2 windows 1 day long at least as a bare minimum
+    if window_days <= 0:
+        return (CheckResult(CheckStatus.CRITICAL, ["The window must be at least 1 day."]), None, None)
+
+
+    #ac3 list of team games
+    #each game dictionary with date, matchID, home or away
+    games = []
+    for match in fixtures:
+        if match.home_team_id != team_id and match.away_team_id != team_id:
+            continue
+        if match.match_date is None:
+            continue
+        if match.status == MatchStatus.CANCELLED:
+            continue
+        #ac7 postponed match only counts with a new date given
+        if match.status == MatchStatus.POSTPONED and len(match.date_history) == 0:
+            continue
+        game = {"date": match.match_date, "match_id": match.match_id, "away": False}
+        if match.away_team_id == team_id:
+            game["away"] = True
+        games.append(game)
+
+    for cup in cup_rounds:
+        if team_id in cup.team_ids:
+            games.append({"date": cup.cup_date, "match_id": None, "away": False})
+
+    #ac9 first date of final 3 rounds
+    final_round = 0
+    for match in fixtures:
+        if match.round_no > final_round:
+            final_round = match.round_no
+    final_rounds_start = None
+    for match in fixtures:
+        if match.round_no > final_round - CONGESTION_FINAL_ROUNDS and match.match_date is not None:
+            if final_rounds_start is None or match.match_date < final_rounds_start:
+                final_rounds_start = match.match_date
+
+    #window starts on the day of the teams game with the earliest ones first
+    start_dates = []
+    for game in games:
+        start_dates.append(game["date"])
+    start_dates.sort()
+
+    #0 is okay, 1 is warning, 2 is critical
+    worst_level = -1
+    worst_count = 0
+    worst_start = None
+    worst_end = None
+    worst_messages = []
+
+    for start in start_dates:
+        end = start + timedelta(days=window_days - 1)
+
+        #ac3 count games in window
+        #ac8 count away trips over 200 miles because of the travel tiredness
+        count = 0
+        long_trips = 0
+        for game in games:
+            if game["date"] >= start and game["date"] <= end:
+                count = count + 1
+                if game["away"] and game["match_id"] in away_miles:
+                    if away_miles[game["match_id"]] > TRAVEL_MILES:
+                        long_trips = long_trips + 1
+
+        #ac4,5,6 okay or under the limit, warning 1 over, critical 2 or more
+        if count <= limit:
+            level = 0
+        elif count == limit + 1:
+            level = 1
+        else:
+            level = 2
+        messages = [str(count) + " matches between " + str(start) + " and " + str(end) +
+                    " (limit " + str(limit) + ")."]
+
+        #ac8 up one level up for 2 or more long trips away
+        if long_trips >= 2:
+            level = level + 1
+            messages.append(str(long_trips) + " away trips over 200 miles.")
+
+        #ac9 go up one if the window ends in the final 3 rounds
+        if final_rounds_start is not None and end >= final_rounds_start:
+            level = level + 1
+            messages.append("The window ends in the final 3 rounds.")
+
+        #critical highest level
+        if level > 2:
+            level = 2
+
+        #ac10 window if it is worse than the worst so far
+        if level > worst_level or (level == worst_level and count > worst_count):
+            worst_level = level
+            worst_count = count
+            worst_start = start
+            worst_end = end
+            worst_messages = messages
+
+    #ac10 worst window dates returned
+    if worst_level == 2:
+        return (CheckResult(CheckStatus.CRITICAL, worst_messages), worst_start, worst_end)
+    if worst_level == 1:
+        return (CheckResult(CheckStatus.WARNING, worst_messages), worst_start, worst_end)
+    return (CheckResult(CheckStatus.OK, []), worst_start, worst_end)
