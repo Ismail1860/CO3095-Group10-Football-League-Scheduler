@@ -12,25 +12,25 @@ def validate_squad(players, team_id, other_team_player_ids, registration_deadlin
         errors.append(("squad contains over 25 players", None))
 
     for player in players:
-        if player.position == "GK":  # AC3
+        if player.is_goalkeeper:  # AC3
             goalkeepers = goalkeepers + 1
 
-        if player.on_loan:  # AC4
+        if player.is_loan:  # AC4
             loans = loans + 1
 
         if player.shirt_number in shirts_seen:  # AC5
-            errors.append(("shirt number currently used", player.id))
+            errors.append(("shirt number currently used", player.player_id))
         shirts_seen.append(player.shirt_number)
 
         if player.shirt_number < 1 or player.shirt_number > 99:  # AC6
-            errors.append(("shirt number must be around 1 to 99", player.id))
+            errors.append(("shirt number must be around 1 to 99", player.player_id))
 
         age = today.year - player.date_of_birth.year
         if age < 16:  # AC7
-            errors.append(("player is under 16", player.id))
+            errors.append(("player is under 16", player.player_id))
 
-        if player.id in other_team_player_ids:  # AC8
-            errors.append(("player is in other team", player.id))
+        if player.player_id in other_team_player_ids:  # AC8
+            errors.append(("player is in other team", player.player_id))
 
     if goalkeepers < 2:  # AC3
         errors.append(("less than 2 goalkeepers", None))

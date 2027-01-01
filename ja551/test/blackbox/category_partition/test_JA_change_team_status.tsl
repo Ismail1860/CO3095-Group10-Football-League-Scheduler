@@ -34,7 +34,7 @@ Confirmation:
   Confirmed.                          [if Withdraw]
   Not confirmed.                      [if Withdraw] [error]
 
-# Input today, league.start_date
+# Input today, league.season_start
 Season:
   Not started yet.                    [if Withdraw]
   Started.                            [if Withdraw]
