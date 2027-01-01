@@ -3,28 +3,37 @@ from datetime import date
 
 from league.setup.JA_assign_stadium import assign_stadium
 
+ALL_TEAMS = []
+ALL_STADIUMS = []
+
 
 class Team:
     def __init__(self, name, status):
+        self.team_id = name
         self.name = name
         self.status = status
-        self.stadium = None
-        self.partner = None
+        self.stadium_id = None
+        self.ground_share_partner_id = None
+        ALL_TEAMS.append(self)
 
 
 class Stadium:
     def __init__(self, capacity):
+        self.stadium_id = "S" + str(len(ALL_STADIUMS) + 1)
+        ALL_STADIUMS.append(self)
         self.capacity = capacity
         self.unavailable_dates = []
-        self.tenants = []
+        self.tenant_ids = []
 
 
 class League:
     def __init__(self):
-        self.fixtures = []
+        self.matches = []
         self.min_capacity = 1000
-        self.start_date = date(2026, 8, 1)
-        self.end_date = date(2026, 8, 20)
+        self.teams = ALL_TEAMS
+        self.stadiums = ALL_STADIUMS
+        self.season_start = date(2026, 8, 1)
+        self.season_end = date(2026, 8, 20)
 
 
 def busy_days(stadium, count):
@@ -36,15 +45,19 @@ def sharing_team(name):
     team = Team(name, "ACTIVE")
     mate = Team("Mate", "ACTIVE")
     old = Stadium(5000)
-    old.tenants.append(team)
-    old.tenants.append(mate)
-    team.stadium = old
-    team.partner = mate
-    mate.partner = team
+    old.tenant_ids.append(team.team_id)
+    old.tenant_ids.append(mate.team_id)
+    team.stadium_id = old.stadium_id
+    team.ground_share_partner_id = mate.team_id
+    mate.ground_share_partner_id = team.team_id
     return team, mate, old
 
 
 class TestAssignStadiumBranch(unittest.TestCase):
+
+    def setUp(self):
+        ALL_TEAMS.clear()
+        ALL_STADIUMS.clear()
 
     def testStadiumNoneTrue(self):
         self.assertEqual(assign_stadium(League(), Team("A", "ACTIVE"), None, False), ["stadium does not exist"])
@@ -57,20 +70,20 @@ class TestAssignStadiumBranch(unittest.TestCase):
 
     def testFixturesNotForcedTrue(self):
         league = League()
-        league.fixtures.append("A v B")
+        league.matches.append("A v B")
         self.assertEqual(assign_stadium(league, Team("A", "ACTIVE"), Stadium(5000), False),
                          ["existing fixtures generated, administrator should edit this"])
 
     def testFixturesForcedFalse(self):
         league = League()
-        league.fixtures.append("A v B")
+        league.matches.append("A v B")
         self.assertEqual(assign_stadium(league, Team("A", "ACTIVE"), Stadium(5000), True), [])
 
     def testSameStadiumTrue(self):
         team = Team("A", "ACTIVE")
         ground = Stadium(5000)
-        team.stadium = ground
-        ground.tenants.append(team)
+        team.stadium_id = ground.stadium_id
+        ground.tenant_ids.append(team.team_id)
         self.assertIn("team already uses this stadium", assign_stadium(League(), team, ground, False))
 
     def testCapacityTrue(self):
@@ -92,15 +105,15 @@ class TestAssignStadiumBranch(unittest.TestCase):
 
     def testTwoTenantsTrue(self):
         ground = Stadium(5000)
-        ground.tenants.append(Team("B", "ACTIVE"))
-        ground.tenants.append(Team("C", "ACTIVE"))
+        ground.tenant_ids.append(Team("B", "ACTIVE").team_id)
+        ground.tenant_ids.append(Team("C", "ACTIVE").team_id)
         self.assertEqual(assign_stadium(League(), Team("A", "ACTIVE"), ground, False),
                          ["stadium already has 2 tenants"])
 
 
     def testWithdrawnTrue(self):
         ground = Stadium(5000)
-        ground.tenants.append(Team("B", "WITHDRAWN"))
+        ground.tenant_ids.append(Team("B", "WITHDRAWN").team_id)
         self.assertEqual(assign_stadium(League(), Team("A", "ACTIVE"), ground, False),
                          ["cannot share with a withdrawn team"])
 
@@ -108,20 +121,19 @@ class TestAssignStadiumBranch(unittest.TestCase):
         team, mate, old = sharing_team("A")
         ground = Stadium(5000)
         other = Team("B", "ACTIVE")
-        ground.tenants.append(other)
+        ground.tenant_ids.append(other.team_id)
         assign_stadium(League(), team, ground, False)
-        self.assertEqual((old.tenants, mate.partner, team.partner), ([mate], None, other))
+        self.assertEqual((old.tenant_ids, mate.ground_share_partner_id, team.ground_share_partner_id), ([mate.team_id], None, other.team_id))
 
 
     def testOldNoPartner(self):
         team = Team("A", "ACTIVE")
         old = Stadium(5000)
-        old.tenants.append(team)
-        team.stadium = old
+        old.tenant_ids.append(team.team_id)
+        team.stadium_id = old.stadium_id
         assign_stadium(League(), team, Stadium(5000), False)
-        self.assertEqual(old.tenants, [])
+        self.assertEqual(old.tenant_ids, [])
 
 
 if __name__ == '__main__':
     unittest.main()
-""

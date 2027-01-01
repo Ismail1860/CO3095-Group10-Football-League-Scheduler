@@ -19,10 +19,10 @@ def assign_stadium(
     if len(errors) > 0:
         return errors
 
-    if len(league.fixtures) > 0 and not force:
+    if len(league.matches) > 0 and not force:
         errors.append("existing fixtures generated, administrator should edit this")
 
-    if team.stadium == stadium:
+    if team.stadium_id == stadium.stadium_id:
         errors.append("team already uses this stadium")
 
     if stadium.capacity < league.min_capacity:
@@ -31,35 +31,40 @@ def assign_stadium(
 
     unavailable = 0
     for day in stadium.unavailable_dates:
-        if league.start_date <= day and day <= league.end_date:
+        if league.season_start <= day and day <= league.season_end:
             unavailable = unavailable + 1
-    season_days = (league.end_date - league.start_date).days + 1
+    season_days = (league.season_end - league.season_start).days + 1
     if unavailable * 4 > season_days:
         errors.append("stadium is unavailable for more than 25% of the season")
 
 
-    if len(stadium.tenants) > 0:
-        if len(stadium.tenants) >= max_tenants:
+    if len(stadium.tenant_ids) > 0:
+        if len(stadium.tenant_ids) >= max_tenants:
             errors.append("stadium already has 2 tenants")
-        for tenant in stadium.tenants:
-            if tenant.status == "WITHDRAWN":
+        for tenant in league.teams:
+            if tenant.team_id in stadium.tenant_ids and tenant.status == "WITHDRAWN":
                 errors.append("cannot share with a withdrawn team")
 
     if len(errors) > 0:
         return errors
 
 
-    if team.stadium is not None:
-        team.stadium.tenants.remove(team)
-        if team.partner is not None:
-            team.partner.partner = None
-            team.partner = None
+    if team.stadium_id is not None:
+        for old in league.stadiums:
+            if old.stadium_id == team.stadium_id and team.team_id in old.tenant_ids:
+                old.tenant_ids.remove(team.team_id)
+        if team.ground_share_partner_id is not None:
+            for other in league.teams:
+                if other.team_id == team.ground_share_partner_id:
+                    other.ground_share_partner_id = None
+            team.ground_share_partner_id = None
 
-    if len(stadium.tenants) == 1:
-        other = stadium.tenants[0]
-        other.partner = team
-        team.partner = other
+    if len(stadium.tenant_ids) == 1:
+        for other in league.teams:
+            if other.team_id == stadium.tenant_ids[0]:
+                other.ground_share_partner_id = team.team_id
+        team.ground_share_partner_id = stadium.tenant_ids[0]
 
-    stadium.tenants.append(team)
-    team.stadium = stadium
+    stadium.tenant_ids.append(team.team_id)
+    team.stadium_id = stadium.stadium_id
     return errors

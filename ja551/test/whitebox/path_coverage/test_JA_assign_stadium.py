@@ -3,28 +3,37 @@ from datetime import date
 
 from league.setup.JA_assign_stadium import assign_stadium
 
+ALL_TEAMS = []
+ALL_STADIUMS = []
+
 
 class Team:
     def __init__(self, name, status):
+        self.team_id = name
         self.name = name
         self.status = status
-        self.stadium = None
-        self.partner = None
+        self.stadium_id = None
+        self.ground_share_partner_id = None
+        ALL_TEAMS.append(self)
 
 
 class Stadium:
     def __init__(self, capacity):
+        self.stadium_id = "S" + str(len(ALL_STADIUMS) + 1)
+        ALL_STADIUMS.append(self)
         self.capacity = capacity
         self.unavailable_dates = []
-        self.tenants = []
+        self.tenant_ids = []
 
 
 class League:
     def __init__(self):
-        self.fixtures = []
+        self.matches = []
         self.min_capacity = 1000
-        self.start_date = date(2026, 8, 1)
-        self.end_date = date(2026, 8, 20)
+        self.teams = ALL_TEAMS
+        self.stadiums = ALL_STADIUMS
+        self.season_start = date(2026, 8, 1)
+        self.season_end = date(2026, 8, 20)
 
 
 def busy_days(stadium, count):
@@ -36,15 +45,18 @@ def sharing_team(name):
     team = Team(name, "ACTIVE")
     mate = Team("Mate", "ACTIVE")
     old = Stadium(5000)
-    old.tenants.append(team)
-    old.tenants.append(mate)
-    team.stadium = old
-    team.partner = mate
-    mate.partner = team
+    old.tenant_ids.append(team.team_id)
+    old.tenant_ids.append(mate.team_id)
+    team.stadium_id = old.stadium_id
+    team.ground_share_partner_id = mate.team_id
+    mate.ground_share_partner_id = team.team_id
     return team, mate, old
 
-
 class TestAssignStadiumPath(unittest.TestCase):
+
+    def setUp(self):
+        ALL_TEAMS.clear()
+        ALL_STADIUMS.clear()
 
     def testPath1(self):
         self.assertEqual(assign_stadium(League(), Team("A", "ACTIVE"), None, False), ["stadium does not exist"])
@@ -57,9 +69,9 @@ class TestAssignStadiumPath(unittest.TestCase):
         other = Team("B", "ACTIVE")
         ground = Stadium(5000)
         busy_days(ground, 1)
-        ground.tenants.append(other)
+        ground.tenant_ids.append(other.team_id)
         self.assertEqual(assign_stadium(League(), team, ground, False), [])
-        self.assertEqual(team.partner, other)
+        self.assertEqual(team.ground_share_partner_id, other.team_id)
 
     def testPath4LoopsMany(self):
         ground = Stadium(5000)
@@ -69,24 +81,22 @@ class TestAssignStadiumPath(unittest.TestCase):
     def testPath5(self):
         team = Team("A", "ACTIVE")
         errors = assign_stadium(League(), team, Stadium(999), False)
-        self.assertEqual((errors, team.stadium), (["stadium capacity below minimum capacity"], None))
+        self.assertEqual((errors, team.stadium_id), (["stadium capacity below minimum capacity"], None))
 
     def testPath6(self):
         ground = Stadium(5000)
-        ground.tenants.append(Team("B", "WITHDRAWN"))
-        ground.tenants.append(Team("C", "ACTIVE"))
+        ground.tenant_ids.append(Team("B", "WITHDRAWN").team_id)
+        ground.tenant_ids.append(Team("C", "ACTIVE").team_id)
         self.assertEqual(assign_stadium(League(), Team("A", "ACTIVE"), ground, False),
                          ["stadium already has 2 tenants", "cannot share with a withdrawn team"])
 
     def testPath7(self):
         league = League()
-        league.fixtures.append("A v B")
+        league.matches.append("A v B")
         team, mate, old = sharing_team("A")
         self.assertEqual(assign_stadium(league, team, Stadium(5000), True), [])
-        self.assertEqual((mate.partner, team.partner), (None, None))
+        self.assertEqual((mate.ground_share_partner_id, team.ground_share_partner_id), (None, None))
 
 
 if __name__ == '__main__':
     unittest.main()
-
-    ""
