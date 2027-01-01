@@ -3,28 +3,37 @@ from datetime import date
 
 from league.setup.JA_assign_stadium import assign_stadium
 
+ALL_TEAMS = []
+ALL_STADIUMS = []
+
 
 class Team:
     def __init__(self, name, status="ACTIVE"):
+        self.team_id = name
         self.name = name
         self.status = status
-        self.stadium = None
-        self.partner = None
+        self.stadium_id = None
+        self.ground_share_partner_id = None
+        ALL_TEAMS.append(self)
 
 
 class Stadium:
     def __init__(self, capacity=5000):
+        self.stadium_id = "S" + str(len(ALL_STADIUMS) + 1)
+        ALL_STADIUMS.append(self)
         self.capacity = capacity
         self.unavailable_dates = []
-        self.tenants = []
+        self.tenant_ids = []
 
 
 class League:
     def __init__(self):
-        self.fixtures = []
+        self.matches = []
         self.min_capacity = 1000
-        self.start_date = date(2026, 8, 1)
-        self.end_date = date(2026, 8, 20)
+        self.teams = ALL_TEAMS
+        self.stadiums = ALL_STADIUMS
+        self.season_start = date(2026, 8, 1)
+        self.season_end = date(2026, 8, 20)
 
 
 def busy_days(stadium, count):
@@ -36,9 +45,9 @@ def frame(forced, partner, old_stadium):
     team = Team("A")
     ground = Stadium()
     if forced:
-        league.fixtures = ["A v B"]
+        league.matches = ["A v B"]
     if partner:
-        ground.tenants = [Team("B")]
+        ground.tenant_ids = [Team("B").team_id]
     old = None
     if old_stadium:
         old = Stadium()
@@ -49,6 +58,10 @@ def frame(forced, partner, old_stadium):
 
 class TestAssignStadiumCategoryPartition(unittest.TestCase):
 
+    def setUp(self):
+        ALL_TEAMS.clear()
+        ALL_STADIUMS.clear()
+
     def testFrame1(self):
         self.assertIn("stadium does not exist", assign_stadium(League(), Team("A"), None))
 
@@ -57,7 +70,7 @@ class TestAssignStadiumCategoryPartition(unittest.TestCase):
 
     def testFrame3(self):
         league = League()
-        league.fixtures = ["A v B"]
+        league.matches = ["A v B"]
         self.assertIn("existing fixtures generated, administrator should edit this",
                       assign_stadium(league, Team("A"), Stadium()))
 
@@ -78,29 +91,29 @@ class TestAssignStadiumCategoryPartition(unittest.TestCase):
 
     def testFrame7(self):
         ground = Stadium()
-        ground.tenants = [Team("B", "WITHDRAWN")]
+        ground.tenant_ids = [Team("B", "WITHDRAWN").team_id]
         self.assertIn("cannot share with a withdrawn team", assign_stadium(League(), Team("A"), ground))
 
     def testFrame8(self):
         ground = Stadium()
-        ground.tenants = [Team("B"), Team("C")]
+        ground.tenant_ids = [Team("B").team_id, Team("C").team_id]
         self.assertIn("stadium already has 2 tenants", assign_stadium(League(), Team("A"), ground))
 
     def testFrame9(self):
         team, ground, old, errors = frame(False, False, False)
-        self.assertEqual((errors, team.stadium), ([], ground))
+        self.assertEqual((errors, team.stadium_id), ([], ground.stadium_id))
 
     def testFrame10(self):
         team, ground, old, errors = frame(False, False, True)
-        self.assertEqual((errors, old.tenants), ([], []))
+        self.assertEqual((errors, old.tenant_ids), ([], []))
 
     def testFrame11(self):
         team, ground, old, errors = frame(False, True, False)
-        self.assertEqual((errors, team.partner.name), ([], "B"))
+        self.assertEqual((errors, team.ground_share_partner_id), ([], "B"))
 
     def testFrame12(self):
         team, ground, old, errors = frame(False, True, True)
-        self.assertEqual((errors, team.partner.name, old.tenants), ([], "B", []))
+        self.assertEqual((errors, team.ground_share_partner_id, old.tenant_ids), ([], "B", []))
 
     def testFrame13(self):
         team, ground, old, errors = frame(True, False, False)
@@ -108,15 +121,15 @@ class TestAssignStadiumCategoryPartition(unittest.TestCase):
 
     def testFrame14(self):
         team, ground, old, errors = frame(True, False, True)
-        self.assertEqual((errors, old.tenants), ([], []))
+        self.assertEqual((errors, old.tenant_ids), ([], []))
 
     def testFrame15(self):
         team, ground, old, errors = frame(True, True, False)
-        self.assertEqual((errors, team.partner.name), ([], "B"))
+        self.assertEqual((errors, team.ground_share_partner_id), ([], "B"))
 
     def testFrame16(self):
         team, ground, old, errors = frame(True, True, True)
-        self.assertEqual((errors, team.partner.name, old.tenants), ([], "B", []))
+        self.assertEqual((errors, team.ground_share_partner_id, old.tenant_ids), ([], "B", []))
 
 
 if __name__ == '__main__':

@@ -9,7 +9,7 @@ Team:
   Exists.
   Does not exist.                     [error]
 
-# Input league.fixtures, force
+# Input league.matches, force
 Fixtures:
   None generated.
   Generated, change forced.
@@ -30,7 +30,7 @@ Unavailable days in the season:
   25% or less.
   More than 25%.                      [error]
 
-# Input stadium.tenants
+# Input stadium.tenant_ids
 Tenants:
   None.
   One active team.

@@ -4,28 +4,37 @@ from datetime import date
 
 from league.setup.JA_assign_stadium import assign_stadium
 
+ALL_TEAMS = []
+ALL_STADIUMS = []
+
 
 class Team:
     def __init__(self, name, status):
+        self.team_id = name
         self.name = name
         self.status = status
-        self.stadium = None
-        self.partner = None
+        self.stadium_id = None
+        self.ground_share_partner_id = None
+        ALL_TEAMS.append(self)
 
 
 class Stadium:
     def __init__(self, capacity, tenants, unavailable_dates):
+        self.stadium_id = "S" + str(len(ALL_STADIUMS) + 1)
+        ALL_STADIUMS.append(self)
         self.capacity = capacity
-        self.tenants = tenants
+        self.tenant_ids = [tenant.team_id for tenant in tenants]
         self.unavailable_dates = unavailable_dates
 
 
 class League:
     def __init__(self, fixtures):
-        self.fixtures = fixtures
+        self.matches = fixtures
         self.min_capacity = 1000
-        self.start_date = date(2026, 8, 1)
-        self.end_date = date(2026, 8, 20)
+        self.teams = ALL_TEAMS
+        self.stadiums = ALL_STADIUMS
+        self.season_start = date(2026, 8, 1)
+        self.season_end = date(2026, 8, 20)
 
 
 def busy_days(stadium, count):
@@ -34,6 +43,10 @@ def busy_days(stadium, count):
 
 
 class TestAssignStadiumBVA(unittest.TestCase):
+
+    def setUp(self):
+        ALL_TEAMS.clear()
+        ALL_STADIUMS.clear()
 
     def testCapacity999(self):
         self.assertIn("stadium capacity below minimum capacity",
