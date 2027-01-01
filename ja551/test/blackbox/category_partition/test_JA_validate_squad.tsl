@@ -1,0 +1,39 @@
+# Jose-4: validate_squad
+
+# Input players: how many players are in the squad
+Squad size:
+  Fewer than 18.                  [error]
+  18 to 25.
+  More than 25.                   [error]
+
+# Input players: how many goalkeepers
+Goalkeepers:
+  Fewer than 2.                   [error]
+  2 or more.
+
+# Input players: how many loan players
+Loan players:
+  5 or fewer.
+  More than 5.                    [error]
+
+# Input players: shirt numbers
+Shirt numbers:
+  Unique and 1 to 99.
+  Duplicate.                      [error]
+  Outside 1 to 99.                [error]
+
+# Input players: age of the youngest player
+Youngest player:
+  16 or older.
+  Under 16.                       [error]
+
+# Input other_team_player_ids
+Other teams:
+  No player registered elsewhere.
+  A player registered elsewhere.  [error]
+
+# Input registration_deadline, window_start, window_end, today
+Registration date:
+  Before the deadline.
+  After the deadline, inside the window.
+  After the deadline, outside the window.  [error]
