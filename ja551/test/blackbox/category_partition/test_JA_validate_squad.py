@@ -6,10 +6,10 @@ from league.setup.JA_validate_squad import validate_squad
 
 class Player:
     def __init__(self, id, shirt_number, position):
-        self.id = id
+        self.player_id = id
         self.shirt_number = shirt_number
-        self.position = position
-        self.on_loan = False
+        self.is_goalkeeper = position == "GK"
+        self.is_loan = False
         self.date_of_birth = date(2000, 1, 1)
 
 
@@ -17,8 +17,8 @@ def good_squad():
     players = []
     for number in range(1, 19):
         players.append(Player("P" + str(number), number, "DF"))
-    players[0].position = "GK"
-    players[1].position = "GK"
+    players[0].is_goalkeeper = True
+    players[1].is_goalkeeper = True
     return players
 
 
@@ -44,13 +44,13 @@ class TestValidateSquadCategoryPartition(unittest.TestCase):
 
     def testFrame3OneGoalkeeper(self):
         players = good_squad()
-        players[1].position = "DF"
+        players[1].is_goalkeeper = False
         self.assertIn(("less than 2 goalkeepers", None), check(players))
 
     def testFrame4TooManyLoans(self):
         players = good_squad()
         for i in range(6):
-            players[i].on_loan = True
+            players[i].is_loan = True
         self.assertIn(("more than 5 loan players", None), check(players))
 
     def testFrame5DuplicateShirt(self):

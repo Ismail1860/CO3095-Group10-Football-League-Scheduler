@@ -6,10 +6,10 @@ from league.setup.JA_validate_squad import validate_squad
 
 class Player:
     def __init__(self, id, shirt_number, position):
-        self.id = id
+        self.player_id = id
         self.shirt_number = shirt_number
-        self.position = position
-        self.on_loan = False
+        self.is_goalkeeper = position == "GK"
+        self.is_loan = False
         self.date_of_birth = date(2000, 1, 1)
 
 
@@ -17,8 +17,8 @@ def good_squad():
     players = []
     for number in range(1, 19):
         players.append(Player("P" + str(number), number, "DF"))
-    players[0].position = "GK"
-    players[1].position = "GK"
+    players[0].is_goalkeeper = True
+    players[1].is_goalkeeper = True
     return players
 
 
@@ -27,9 +27,9 @@ def squad_of(size):
     for number in range(1, size + 1):
         players.append(Player("P" + str(number), number, "DF"))
     if size > 0:
-        players[0].position = "GK"
+        players[0].is_goalkeeper = True
     if size > 1:
-        players[1].position = "GK"
+        players[1].is_goalkeeper = True
     return players
 
 
