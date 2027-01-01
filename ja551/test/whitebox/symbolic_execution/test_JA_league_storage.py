@@ -1,14 +1,16 @@
 import json
 import unittest
+from datetime import date
 
+from league.models import League, Team, Match, Result
 from league.setup.JA_league_storage import load_league, save_league
 
 
 def good():
     return {"version": 2,
             "league": {"name": "Sunday", "team_count": 2,
-                       "start_date": "2026-08-01", "end_date": "2027-05-01",
-                       "fmt": "single", "win_pts": 3, "draw_pts": 1, "loss_pts": 0},
+                       "season_start": "2026-08-01", "season_end": "2027-05-01",
+                       "fmt": "single", "win_points": 3, "draw_points": 1, "loss_points": 0},
             "teams": [{"id": 1}, {"id": 2}],
             "fixtures": [{"id": 10, "home": 1, "away": 2}],
             "results": [{"fixture": 10}]}
@@ -22,9 +24,15 @@ def load(text):
     return errors
 
 
-class League:
-    def to_dict(self):
-        return good()
+def make_league():
+    league = League("Sunday", 2, "single", date(2026, 8, 1), date(2027, 5, 1), 3, 1, 0)
+    league.teams.append(Team("T1", "T1", "AAA"))
+    league.teams.append(Team("T2", "T2", "BBB"))
+    first = Match("M1", 1, "T1", "T2")
+    first.result = Result("M1", 2, 1)
+    league.matches.append(first)
+    league.matches.append(Match("M2", 2, "T2", "T1"))
+    return league
 
 
 class TestLeagueStorage(unittest.TestCase):
@@ -70,10 +78,10 @@ class TestLeagueStorage(unittest.TestCase):
         self.assertEqual(load(json.dumps(data)), ["result for a missing fixture"])
 
     def testSaveWorks(self):
-        self.assertEqual(save_league(League(), "test_league.json"), [])
+        self.assertEqual(save_league(make_league(), "test_league.json"), [])
 
     def testSaveFails(self):
-        errors = save_league(League(), "no_folder/test_league.json")
+        errors = save_league(make_league(), "no_folder/test_league.json")
         self.assertEqual(errors, ["could not save the league"])
 
 
