@@ -36,13 +36,13 @@ TEAMS = ["T1", "T2", "T3"]
 
 
 def end_of_season():
-    #t1 aren't in these two matches, used to set where final 3 rounds start
+    #team 1 not in the two matches, where we set final 3 rounds to start
     return [Match("F36", 36, "T2", "T3", match_date=date(2027, 5, 1)),
             Match("F38", 38, "T2", "T3", match_date=date(2027, 5, 15))]
 
 
 def home_games(how_many):
-    #team 1 plays at home on days in a row starting at 4th January
+    #team 1 plays at home starting 4th jan
     fixtures = []
     for i in range(how_many):
         fixtures.append(Match("G" + str(i), 5, "T1", "T2", match_date=date(2027, 1, 4 + i)))
@@ -50,8 +50,10 @@ def home_games(how_many):
 
 
 #ac1 e2
-#input team T9, not in the league
-#expected CRITICAL, doesn't exist, no dates
+
+#input team 9 but it isn't in league
+#expected critical error as it doesn't exist
+
 def test_unknown_team_is_rejected():
     result, start, end = check_congestion("T9", TEAMS, end_of_season(), [], {}, 7, 3)
     assert result.status == CheckStatus.CRITICAL
@@ -61,8 +63,9 @@ def test_unknown_team_is_rejected():
 
 
 #ac2 e4
-#input window of 0 days
-#expected CRITICAL, window must be at least 1 day, no dates
+
+#input window of 0
+#expected critical, window needs to be at least 1 day
 def test_zero_day_window_is_rejected():
     result, start, end = check_congestion("T1", TEAMS, end_of_season(), [], {}, 0, 3)
     assert result.status == CheckStatus.CRITICAL
@@ -71,16 +74,18 @@ def test_zero_day_window_is_rejected():
 
 
 #ac2 e4
-#input window of -5 days
-#expected CRITICAL, rejected the same as 0
+
+#input window of negative 5 days,
+#expected critical rejection
 def test_negative_window_is_rejected():
     result, start, end = check_congestion("T1", TEAMS, end_of_season(), [], {}, -5, 3)
     assert result.status == CheckStatus.CRITICAL
 
 
 #ac4 e1 e3 e5 e7
-#input 3 home games in 7 days, limit 3
-#expected OK, window 4 to 10 January
+
+#input 3 home games in 7 days but we have limit of 3
+#expected okay
 def test_at_the_limit_is_ok():
     fixtures = home_games(3) + end_of_season()
     result, start, end = check_congestion("T1", TEAMS, fixtures, [], {}, 7, 3)
@@ -91,8 +96,9 @@ def test_at_the_limit_is_ok():
 
 
 #ac5 e8
-#input 4 games in 7 days, limit 3
-#expected WARNING, 4 matches
+
+#input 4 games in 7 days with limit of 3
+#expected a warning
 def test_one_over_the_limit_is_a_warning():
     fixtures = home_games(4) + end_of_season()
     result, start, end = check_congestion("T1", TEAMS, fixtures, [], {}, 7, 3)
@@ -101,8 +107,9 @@ def test_one_over_the_limit_is_a_warning():
 
 
 #ac6 e9
-#input 5 games in 7 days, limit 3
-#expected CRITICAL, 5 matches
+
+#5 games in 7 days with limit of 3
+#expected critical message
 def test_two_over_the_limit_is_critical():
     fixtures = home_games(5) + end_of_season()
     result, start, end = check_congestion("T1", TEAMS, fixtures, [], {}, 7, 3)
@@ -111,8 +118,9 @@ def test_two_over_the_limit_is_critical():
 
 
 #ac3 e6
-#input 3 league games and a cup game on 8 January
-#expected WARNING because the cup game makes it 4
+
+#input 3 league games and cup game on the 8th of january 2027
+#warning expected since cup game makes it 4
 def test_cup_match_is_counted():
     fixtures = home_games(3) + end_of_season()
     cup = CupRound("C1", "FA Cup", date(2027, 1, 8), ["T1"])
@@ -122,8 +130,9 @@ def test_cup_match_is_counted():
 
 
 #ac7 e10
-#input 3 games and a postponed game that hasn't got a new date
-#expected OK because the postponed game isn't counted
+
+#3 games input with a postponed game that doesn't have a new date yet
+#expected ok as the postponed game isnt' counted yet
 def test_postponed_match_without_new_date_is_not_counted():
     postponed = Match("P1", 5, "T1", "T2", match_date=date(2027, 1, 9),
                       status=MatchStatus.POSTPONED)
@@ -133,8 +142,9 @@ def test_postponed_match_without_new_date_is_not_counted():
 
 
 #ac7 e11
-#input 3 games and a postponed game moved to 9 January (old date in its history)
-#expected WARNING because the moved game is counted
+
+#input 3 games and postponed game moved to 9th jan, old date saved in history
+#warning because moved game is counted with the date
 def test_postponed_match_with_new_date_is_counted():
     postponed = Match("P1", 5, "T1", "T2", match_date=date(2027, 1, 9),
                       status=MatchStatus.POSTPONED)
@@ -145,8 +155,9 @@ def test_postponed_match_with_new_date_is_counted():
 
 
 #ac8 e12
-#input 2 away games, 250 and 300 miles, in the window (only 2 games so normally OK)
-#expected WARNING, gone up one level because of the travel
+
+#input 2 away games, 250, 300 miles, in window, so normally okay
+#expected warning as one level risen due to the travel rules
 def test_two_long_away_trips_go_up_a_level():
     fixtures = [Match("A1", 5, "T2", "T1", match_date=date(2027, 1, 4)),
                 Match("A2", 6, "T3", "T1", match_date=date(2027, 1, 6))] + end_of_season()
@@ -157,8 +168,9 @@ def test_two_long_away_trips_go_up_a_level():
 
 
 #ac8 e13
-#input 2 away games, 250 and 100 miles
-#expected OK, only 1 trip is over 200 miles
+#input 2 away games, 250,100 miles
+#okay as only one trip is over 100 miles
+
 def test_one_long_away_trip_does_not_change_level():
     fixtures = [Match("A1", 5, "T2", "T1", match_date=date(2027, 1, 4)),
                 Match("A2", 6, "T3", "T1", match_date=date(2027, 1, 6))] + end_of_season()
@@ -168,8 +180,9 @@ def test_one_long_away_trip_does_not_change_level():
 
 
 #ac9 e14
-#input 1 game on 8 May, which is in the final 3 rounds
-#expected WARNING, gone up one level, window 8 to 14 May
+
+#1 game on 8th may, in the final 3 rounds
+#expected warning as we've gone up one level
 def test_window_in_final_three_rounds_goes_up_a_level():
     fixtures = [Match("L1", 37, "T1", "T2", match_date=date(2027, 5, 8))] + end_of_season()
     result, start, end = check_congestion("T1", TEAMS, fixtures, [], {}, 7, 3)
@@ -180,8 +193,9 @@ def test_window_in_final_three_rounds_goes_up_a_level():
 
 
 #ac8 ac9 e15
-#input 5 games (already CRITICAL) that are also in the final 3 rounds
-#expected still CRITICAL, it can't go any higher
+
+#5 games already critical that are also in the final 3 rounds
+#expected still critical as there isn't anything above
 def test_critical_cannot_go_higher():
     fixtures = []
     for i in range(5):
@@ -192,8 +206,9 @@ def test_critical_cannot_go_higher():
 
 
 #ac10 e16
-#input 2 games in January and 4 games in February
-#expected WARNING for the February window 1 to 7 February
+
+#2 games in januar and 4 games in february
+#warning for february with 1 to 7 window
 def test_worst_window_is_returned():
     fixtures = home_games(2)
     for i in range(4):
@@ -206,8 +221,9 @@ def test_worst_window_is_returned():
 
 
 #ac10 e17
-#input T1 has no matches at all
-#expected OK with no dates
+
+#input t1 with no matches at all
+#expected an okay with no dates
 def test_team_with_no_matches_is_ok():
     result, start, end = check_congestion("T1", TEAMS, end_of_season(), [], {}, 7, 3)
     assert result.status == CheckStatus.OK
